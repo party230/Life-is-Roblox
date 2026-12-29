@@ -44,7 +44,9 @@ describe("Guard", function()
 		expect(check({ a, b, a })).to.equal(false)
 		expect(check({ a, "nope" })).to.equal(false)
 		expect(check({ [2] = a })).to.equal(false)
-		expect(check({ a, extra = b })).to.equal(false)
+		local mixed: { [any]: string } = { a }
+		mixed.extra = b
+		expect(check(mixed)).to.equal(false)
 		expect(check(a)).to.equal(false)
 	end)
 
