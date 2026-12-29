@@ -1,5 +1,12 @@
 # Changelog
 
+## The other 44 brainrots, modelled (awaiting the owner's OK, not in the game yet)
+
+- **Models:** every brainrot on the list of 50 now has one, in the same style as the first six (D44). Pictures are in
+  `assets/mockups/brainrots/`.
+- **Not switched on:** the belt still only brings the first six until the owner has seen the new ones.
+- **Tests:** 210. Every model is checked for the rig, its eyes, standing on the ground, size and part count.
+
 ## v4 step 1, second round: original brainrots, selling, no more dead ends (awaiting Studio feedback)
 
 - **Brainrots:** the owner's original list of 50 is back (D43). The six that have models walk the belt: Tralalero

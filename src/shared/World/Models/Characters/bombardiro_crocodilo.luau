@@ -4,6 +4,7 @@
 -- Built from the commonly known meme image (no reference in assets/reference yet). No real military insignia.
 
 local Kit = require("../Kit")
+local Shapes = require("../Shapes")
 
 local CROC = "#5E8C3C"
 local CROC_BELLY = "#BFCF8C"
@@ -21,36 +22,7 @@ return function(): Model
 	for i = 0, 4 do
 		k:wedge(`Scale{i}`, V(0.35, 0.35, 0.5), V(0, 3.6, -1.2 + i * 0.85), CROC, nil, { role = "detail" })
 	end
-	-- head: long snout with teeth
-	k:blob("Head", V(1.7, 1.2, 1.8), V(0, 2.9, -2.9), CROC)
-	k:box("UpperJaw", V(1.3, 0.45, 2.4), V(0, 2.85, -4.6), CROC)
-	k:box("LowerJaw", V(1.2, 0.35, 2.3), V(0, 2.3, -4.5), CROC_BELLY)
-	k:box("Gum", V(1.1, 0.2, 2.2), V(0, 2.56, -4.5), "#B2453A", { role = "detail" })
-	for side = -1, 1, 2 do
-		for i = 0, 4 do
-			k:wedge(
-				`Tooth{side}{i}`,
-				V(0.14, 0.22, 0.14),
-				V(side * 0.6, 2.5, -3.7 - i * 0.42),
-				"#FFFFFF",
-				V(180, 0, 0),
-				{ role = "detail" }
-			)
-		end
-		k:blob(
-			`Nostril{side}`,
-			V(0.14, 0.1, 0.14),
-			V(side * 0.3, 3.1, -5.65),
-			"#2B3A20",
-			nil,
-			{ role = "detail" }
-		)
-	end
-	-- eyes on top bumps (croc eyes are yellow)
-	for side = -1, 1, 2 do
-		k:blob(`EyeBump{side}`, V(0.65, 0.55, 0.65), V(side * 0.48, 3.5, -2.85), CROC)
-	end
-	k:eyes(3.62, 0.48, -3.15, 0.45, "#F2D33A")
+	Shapes.crocHead(k, V(0, 2.9, -2.9), CROC, CROC_BELLY)
 	-- tail
 	k:blob("Tail", V(0.9, 0.8, 2.6), V(0, 2.8, 4.1), CROC)
 	k:wedge("TailFin", V(0.22, 1.5, 1.3), V(0, 3.75, 3.85), OLIVE)

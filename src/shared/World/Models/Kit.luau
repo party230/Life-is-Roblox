@@ -29,6 +29,8 @@ export type Kit = typeof(setmetatable(
 		root: Part,
 		body: BasePart?,
 		height: number,
+		frame: CFrame,
+		scale: number,
 	},
 	Kit
 ))
@@ -55,7 +57,14 @@ function Kit.new(name: string, height: number, width: number?): Kit
 	model.PrimaryPart = root
 
 	Kit.addAttachments(root, height)
-	return setmetatable({ model = model, root = root, body = nil :: BasePart?, height = height }, Kit)
+	return setmetatable({
+		model = model,
+		root = root,
+		body = nil :: BasePart?,
+		height = height,
+		frame = CFrame.identity,
+		scale = 1,
+	}, Kit)
 end
 
 -- The attachments every rig carries (positions relative to a Root centred at height / 2).
@@ -87,7 +96,17 @@ local function makePart(shape: string?): BasePart
 	return p
 end
 
--- Adds a visual part at `cf` (model space). The first part added becomes Body unless `asBody` is false.
+-- Runs `build` with everything it adds scaled and moved to `frame`: small copies in a group ("Los ..."), or a head
+-- turned to one side. Frames nest.
+function Kit.within(self: Kit, frame: CFrame, scale: number, build: () -> ())
+	local outerFrame, outerScale = self.frame, self.scale
+	self.frame = outerFrame * CFrame.new(frame.Position * outerScale) * (frame - frame.Position)
+	self.scale = outerScale * scale
+	build()
+	self.frame, self.scale = outerFrame, outerScale
+end
+
+-- Adds a visual part at `cf` (model space). The first part added becomes Body.
 function Kit.part(
 	self: Kit,
 	name: string,
@@ -98,9 +117,10 @@ function Kit.part(
 ): BasePart
 	local o: PartOpts = opts or {}
 	local p = makePart(o.shape)
+	local at = self.frame * CFrame.new(cf.Position * self.scale) * (cf - cf.Position)
 	p.Name = name
-	p.Size = size
-	p.CFrame = cf
+	p.Size = size * self.scale
+	p.CFrame = at
 	p.Color = Color3.fromHex(color)
 	p.Material = o.material or Enum.Material.SmoothPlastic
 	p.TopSurface = Enum.SurfaceType.Smooth
@@ -126,7 +146,7 @@ function Kit.part(
 		motor.Name = "Anim"
 		motor.Part0 = self.root
 		motor.Part1 = p
-		motor.C0 = self.root.CFrame:Inverse() * cf
+		motor.C0 = self.root.CFrame:Inverse() * at
 		motor.C1 = CFrame.identity
 		motor.Parent = self.root
 	else

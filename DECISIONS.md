@@ -370,3 +370,16 @@ original list kept, not the six designed for v4.
   battles (step 4); until then the config has none.
 - Save v5 -> v6 turns each stand-in into one of the six originals, so nobody loses a brainrot.
 - The legal risk from D21 is back with them: LEGAL_REVIEW.md lists all 50 again.
+
+**D44. All 50 brainrots have a model; the 44 new ones wait for the owner's OK.** Asked for with "Model the other 44".
+- The builders are in `World/Models/Characters` and tested, but `Config/Species` still marks only the first six as
+  built, so none of the 44 can spawn. The owner sees the pictures first (`assets/mockups/brainrots/`). Switching one on
+  is adding `true` to its row.
+- Looks come from written descriptions found by web search (no picture could be downloaded). Where sources disagreed,
+  the most common version won: Pipi Kiwi is a raccoon with a kiwi body, Nuclearo Dinossauro a T-rex bomber plane.
+- Our own choices: Bombardino Gusini (the wikis treat the name as another spelling of Bombombini Gusini) is a
+  propeller-plane goose with a pilot's goggles, and Bobrito Bandito carries a violin case instead of a gun.
+- Shared pieces (animal heads, melons, shoes, the shark and the orca) live in `World/Models/Shapes.luau`, and
+  `Kit.within` builds small copies for the groups of three. Tralalero and Bombardiro use them too and look the same.
+- Limits, tested for all 50: 130 parts, 10.8 wide, 11.4 long, 8 tall, so they fit the belt and the pedestals.
+- La Grande Combinasion includes Tung Tung Tung Sahur's face, so taking one off for legal reasons means taking off both.

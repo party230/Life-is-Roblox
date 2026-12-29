@@ -6,7 +6,7 @@
 -- Fields:
 --   id           stable save key; never change it once players own copies (rename displayName instead)
 --   displayName  shown on nameplates / UI
---   model        key into shared/World/Models (builder or mesh asset); nil = not built yet (never spawns)
+--   model        key into shared/World/Models (builder or mesh asset); nil = not switched on yet (never spawns)
 --   disabled     true = removed from the conveyor; owned copies show as a mystery crate
 --                (saves are untouched, so re-enabling restores them)
 
@@ -20,7 +20,8 @@ export type SpeciesDef = {
 -- Ids disabled for legal or quality reasons: put an id here to pull it from the game without touching saves.
 local DISABLED: { [string]: boolean } = {}
 
--- `built` = it has a model, so it can come out of the portal.
+-- `built` = its model is approved, so it can come out of the portal. The 44 without it have a builder too, waiting for
+-- the owner's OK (D44).
 local function S(id: string, displayName: string, built: boolean?): SpeciesDef
 	return {
 		id = id,

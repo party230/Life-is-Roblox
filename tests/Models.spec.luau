@@ -53,8 +53,9 @@ local function checkContract(model: Model)
 	expect(pupils >= 2).to.equal(true)
 end
 
-local function lowestPoint(model: Model): number
-	local lowest = math.huge
+-- Smallest and largest corner of everything visible.
+local function bounds(model: Model): (Vector3, Vector3)
+	local lo, hi = Vector3.new(math.huge, math.huge, math.huge), -Vector3.new(math.huge, math.huge, math.huge)
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") and d.Name ~= "Root" then
 			local half = d.Size / 2
@@ -63,34 +64,86 @@ local function lowestPoint(model: Model): number
 					for _, sz in { -1, 1 } do
 						local corner =
 							d.CFrame:PointToWorldSpace(Vector3.new(half.X * sx, half.Y * sy, half.Z * sz))
-						lowest = math.min(lowest, corner.Y)
+						lo, hi = lo:Min(corner), hi:Max(corner)
 					end
 				end
 			end
 		end
 	end
-	return lowest
+	return lo, hi
 end
 
+-- Room there is: the belt is 10 wide with BUY HERE posts at 5.7 from its middle, pedestals stand 12 apart, and the
+-- belt leaves BELT_GAP between brainrots.
+local MAX_HALF_WIDTH = 5.4
+local MAX_LENGTH = 11.4
+local MAX_HEIGHT = 8
+local MAX_PARTS = 130
+
 describe("Character models", function()
-	-- every part-built model key in Config must have a builder that satisfies the contract
+	-- Every brainrot on the list has a builder, also the ones Config does not let spawn yet (they wait for the owner's
+	-- OK on their looks), so switching one on in Config/Species is safe.
 	for _, def in Config.Species.list do
-		local name = def.model
-		if not name or string.sub(name, 1, 5) == "mesh:" then
+		if def.model and string.sub(def.model, 1, 5) == "mesh:" then
 			continue
 		end
-		it(`{name} satisfies the rig contract and stands on the ground`, function()
-			local build = require(`../src/shared/World/Models/Characters/{name}`) :: any
+		it(`{def.id} satisfies the rig contract, stands on the ground and fits`, function()
+			local build = require(`../src/shared/World/Models/Characters/{def.id}`) :: any
 			local model = build() :: Model
 			checkContract(model)
+			expect(model.Name).to.equal(def.displayName)
+			local lo, hi = bounds(model)
 			local hover = model:GetAttribute("Hover") :: number
 			if hover == 0 then
-				expect(math.abs(lowestPoint(model)) < 0.35).to.equal(true)
-				local root = model.PrimaryPart :: BasePart
-				expect((root.CFrame * root.PivotOffset).Position.Y).to.be.near(0, 1e-4)
+				expect(math.abs(lo.Y) < 0.35).to.equal(true)
+			else
+				expect(lo.Y > 0).to.equal(true)
+			end
+			local root = model.PrimaryPart :: BasePart
+			expect((root.CFrame * root.PivotOffset).Position.Y).to.be.near(0, 1e-4)
+			expect(math.max(-lo.X, hi.X) <= MAX_HALF_WIDTH).to.equal(true)
+			expect(hi.Z - lo.Z <= MAX_LENGTH).to.equal(true)
+			expect(hi.Y - lo.Y <= MAX_HEIGHT).to.equal(true)
+			local parts = 0
+			for _, d in model:GetDescendants() do
+				if d:IsA("BasePart") then
+					parts += 1
+				end
+			end
+			expect(parts <= MAX_PARTS).to.equal(true)
+			if _G.MODEL_STATS then
+				print(
+					string.format(
+						"%-26s x %5.2f..%5.2f  y %5.2f..%5.2f  z %5.2f..%5.2f  parts %d",
+						def.id,
+						lo.X,
+						hi.X,
+						lo.Y,
+						hi.Y,
+						lo.Z,
+						hi.Z,
+						parts
+					)
+				)
 			end
 		end)
 	end
+
+	it("Kit.within scales and moves what is built inside it, and nests", function()
+		local k = Kit.new("Within", 4)
+		k:box("Before", Vector3.new(1, 1, 1), Vector3.zero, "#FFFFFF")
+		local small: BasePart, after: BasePart
+		k:within(CFrame.new(10, 0, 0) * CFrame.Angles(0, math.rad(90), 0), 0.5, function()
+			k:within(CFrame.new(0, 2, 0), 0.5, function()
+				small = k:box("Small", Vector3.new(4, 4, 8), Vector3.new(0, 0, -4), "#FFFFFF")
+			end)
+		end)
+		after = k:box("After", Vector3.new(1, 1, 1), Vector3.new(0, 3, 0), "#FFFFFF")
+		expect(small.Size).to.equal(Vector3.new(1, 1, 2))
+		-- front (-Z) turned 90 degrees about Y points to -X
+		expect((small.CFrame.Position - Vector3.new(9, 1, 0)).Magnitude < 1e-3).to.equal(true)
+		expect((after.CFrame.Position - Vector3.new(0, 3, 0)).Magnitude < 1e-3).to.equal(true)
+	end)
 
 	it("Kit.adopt turns a plain (mesh-style) model into the same rig", function()
 		local model = Instance.new("Model")
