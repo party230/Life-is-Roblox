@@ -119,12 +119,16 @@ function Harness.run(): (number, number, { string })
 	local function walk(suite: Suite, path: string)
 		local hooks = hooksFor(suite)
 		for _, test in suite.tests do
+			local started = os.clock()
 			local ok, err = pcall(function()
 				for _, hook in hooks do
 					hook()
 				end
 				test.fn()
 			end)
+			if os.clock() - started > 2 then
+				print(string.format("  slow (%.1f s): %s %s", os.clock() - started, path, test.name))
+			end
 			if ok then
 				passed += 1
 			else

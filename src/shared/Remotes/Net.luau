@@ -22,7 +22,7 @@ export type ClientEvent<T...> = {
 	-- client
 	fire: (self: ClientEvent<T...>, T...) -> (),
 	-- server
-	connect: (self: ClientEvent<T...>, handler: (player: Player, T...) -> ()) -> RBXScriptConnection,
+	connect: (self: ClientEvent<T...>, handler: (player: Player, T...) -> ()) -> (),
 }
 
 export type ServerEvent<T...> = {
@@ -109,9 +109,15 @@ function Net.clientEvent(name: string, guard: (...any) -> boolean, rate: RateOpt
 		remote:FireServer(...)
 	end
 
-	function event.connect(_: any, handler: (Player, ...any) -> ()): RBXScriptConnection
+	-- Several services may listen to one remote; each call is checked (and counted against the rate limit) once.
+	local handlers: { (Player, ...any) -> () } = {}
+	function event.connect(_: any, handler: (Player, ...any) -> ())
 		assert(IS_SERVER, `{name}: connect() is server-only`)
-		return remote.OnServerEvent:Connect(function(player: Player, ...: any)
+		table.insert(handlers, handler)
+		if #handlers > 1 then
+			return
+		end
+		remote.OnServerEvent:Connect(function(player: Player, ...: any)
 			if not limiter:allow(player) then
 				reportRejected(player, name, "rate limited")
 				return
@@ -120,7 +126,9 @@ function Net.clientEvent(name: string, guard: (...any) -> boolean, rate: RateOpt
 				reportRejected(player, name, "invalid arguments")
 				return
 			end
-			handler(player, ...)
+			for _, listener in handlers do
+				task.spawn(listener, player, ...)
+			end
 		end)
 	end
 

@@ -1,5 +1,26 @@
 # Changelog
 
+## v4 step 1: map, conveyor, buying, pedestals, cash, new brainrots (awaiting Studio feedback)
+
+- **Map:** a colosseum in the middle of the hub with the conveyor looping it, a portal with an alarm, two buy points,
+  and places for later steps marked "coming soon". 12 bases with 16 pedestals each.
+- **Conveyor:** a new brainrot every 4 s, 12 at most, day and night. Buy at a BUY HERE sign, first to pay gets it.
+  Mythic, Secret and Dark spawns ring a server-wide alarm. Escaped brainrots come back at 40% off.
+- **Brainrots:** six originals replace the old roster. Any of them can be any of 7 rarities, with Gold (x2), Rainbow
+  (x4) or Dark (x6) mutations.
+- **Base:** 10 pedestals open, up to 16. Your best earners stand on them and the rest wait in storage.
+- **Day and night:** 10 minutes of day, 4 of night, with flickering lamps and drifting ghosts.
+- **Screens:** the Shop shows the next five on the belt with countdowns and the odds. The clock, feed card and Food Shop
+  match the new rules.
+- **Removed:** eggs, nursery, growth, the Rotter, waves and defences. Old test saves start fresh (save v5).
+- **Tests:** the real server and the real client now run together in the test suite (146 tests), and the screens can be
+  drawn without Studio (`tools/preview/ui.*`).
+- **Fixes found on the way:**
+  - Flying brainrots hovered twice as high as they should.
+  - Two players joining at the same moment could be given the same base.
+  - Pressing two Studio test buttons quickly dropped the second one.
+  - Text ran over buttons on the feed card and under the belt on the Shop screen.
+
 ## v4 design round (proposal, nothing built)
 
 - `docs/DESIGN_V4.md`: how the owner's design doc maps onto the current game, number fixes, defaults, questions.

@@ -23,7 +23,7 @@ type Scope = Fusion.Scope<typeof(Fusion)>
 
 local App = {}
 
--- Studio-only row of test buttons along the bottom (N = day/night). The server ignores them on live servers.
+-- Studio-only test buttons down the left side, clear of the hotbar and BONK (N = day/night). The server ignores them on live servers.
 local function DevBar(scope: Scope, store: Store.Store): Instance
 	local function toggleDay()
 		Remotes.DevSetPhase:fire(if Fusion.peek(store.phase) == "Night" then "Day" else "Night")
@@ -53,7 +53,7 @@ local function DevBar(scope: Scope, store: Store.Store): Instance
 	do
 		buttons[i] = scope:New("TextButton")({
 			Name = "DevButton",
-			Position = UDim2.fromOffset((i - 1) * 184 + 4, 0),
+			Position = UDim2.fromOffset(0, (i - 1) * 40),
 			Size = UDim2.fromOffset(176, 34),
 			BackgroundColor3 = Theme.ink,
 			BackgroundTransparency = 0.3,
@@ -68,9 +68,8 @@ local function DevBar(scope: Scope, store: Store.Store): Instance
 	return scope:New("Frame")({
 		Name = "DevBar",
 		BackgroundTransparency = 1,
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -10),
-		Size = UDim2.fromOffset(#buttons * 184, 34),
+		Position = UDim2.fromOffset(22, 296),
+		Size = UDim2.fromOffset(176, #buttons * 40),
 		[Fusion.Children] = buttons,
 	})
 end

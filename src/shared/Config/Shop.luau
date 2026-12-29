@@ -8,8 +8,9 @@ local Shop = {
 	SPAWN_SECONDS = 4,
 	BELT_MAX_ITEMS = 12, -- one lap takes SPAWN_SECONDS x BELT_MAX_ITEMS = 48 s
 	BELT_GAP = 7, -- studs brainrots keep between them (escaped ones join between the others)
-	-- Buying: a brainrot is on offer while it's on the BUY_WINDOW studs of belt in front of a buy point (~3.3 s, so
-	-- there's one on offer at a time, unless an escaped one walks close behind), to anyone within BUY_RADIUS studs of that buy point.
+	-- Buying: a brainrot is on offer while it's on the BUY_WINDOW studs of belt in front of a buy point (~3.3 s), to
+	-- anyone within BUY_RADIUS studs of that point. So there's one on offer at a time, unless an escaped one walks
+	-- close behind.
 	BUY_WINDOW = 24,
 	BUY_RADIUS = 22,
 	ESCAPED_PRICE_MULT = 0.6, -- escaped brainrots come back on the belt at 60% of their normal price

@@ -247,7 +247,7 @@ local function BrainrotCard(scope: Scope, store: Store.Store): Instance
 								size = Vector2.new(44, 50),
 								position = UDim2.fromOffset(10, 28),
 								color = Theme.blue,
-								text = "◀",
+								text = "<",
 								textSize = 22,
 								onClick = function()
 									cycleFood(-1)
@@ -256,7 +256,7 @@ local function BrainrotCard(scope: Scope, store: Store.Store): Instance
 							Text(scope, {
 								text = scope:Computed(function(use)
 									local f = use(currentFood)
-									return if f then f.displayName else "No food yet: visit the Food Shop"
+									return if f then f.displayName else "No food yet"
 								end),
 								size = 22,
 								color = textColor,
@@ -267,7 +267,7 @@ local function BrainrotCard(scope: Scope, store: Store.Store): Instance
 							Text(scope, {
 								text = scope:Computed(function(use)
 									local f = use(currentFood)
-									return if f then `You have {use(have)}` else ""
+									return if f then `You have {use(have)}` else "Visit the Food Shop"
 								end),
 								size = 15,
 								body = true,
@@ -279,7 +279,7 @@ local function BrainrotCard(scope: Scope, store: Store.Store): Instance
 								size = Vector2.new(44, 50),
 								position = UDim2.fromOffset(318, 28),
 								color = Theme.blue,
-								text = "▶",
+								text = ">",
 								textSize = 22,
 								onClick = function()
 									cycleFood(1)
@@ -289,7 +289,7 @@ local function BrainrotCard(scope: Scope, store: Store.Store): Instance
 								size = Vector2.new(44, 50),
 								position = UDim2.fromOffset(380, 28),
 								color = Theme.white,
-								text = "−",
+								text = "-",
 								textSize = 26,
 								onClick = function()
 									qty:set(math.max(1, Fusion.peek(qty) - 1))

@@ -10,10 +10,10 @@ character can switch from the part-built kit to an imported MeshPart model by ch
 |---|---|
 | `"<id>"` | Part builder at `src/shared/World/Models/Characters/<id>.luau` (uses `Kit`) |
 | `"mesh:<name>"` | Imported model at `ReplicatedStorage.Assets.Brainrots.<name>`, run through `Kit.adopt` |
-| `nil` / disabled | Per-rarity Mystery placeholder (`Models/Placeholder.luau`) |
+| disabled / removed | A mystery crate in the brainrot's rarity colour (`Models/Placeholder.luau`) |
 
-`Models.build(def)` resolves the key. If a `mesh:` asset is missing, the placeholder is used, so a typo
-never breaks a save or a carpet.
+`Models.build(speciesId, rarity)` resolves the key. If a `mesh:` asset is missing, the placeholder is used, so a typo
+never breaks a save or the belt.
 
 ## What every model has
 
@@ -28,8 +28,8 @@ never breaks a save or a carpet.
 - **Optional Motor6Ds named `Spinner`** (propellers, wheels). The client spins them.
 - **Per-part attributes**: `Role` (`skin`, `eye`, `pupil`, `detail`, `glow`) drives the variant recolour,
   and `BaseColor` stores the Normal colour so variants can be re-applied.
-- **Model attributes**: `Hover` (studs above the ground, for flyers), `Idle` (`bob`, `sway`, `fly`,
-  `twirl`).
+- **Model attributes**: `Hover` (studs above the ground, for flyers), `Idle` (`bob`, `sway`,
+  `float`).
 
 `tests/Models.spec.luau` checks all of this for every model key in Config, plus `Kit.adopt` on a plain
 model.
@@ -37,7 +37,7 @@ model.
 ## Swapping in a MeshPart version
 
 1. Build or import the character in Studio as a `Model` of MeshParts (no scripts). Name the eye parts
-   `Eye…` and pupils `Pupil…` so Evil gets glowing red eyes. The largest part becomes `Body`. Mark other parts
+   `Eye…` and pupils `Pupil…` so Dark gets glowing red eyes. The largest part becomes `Body`. Mark other parts
    with a `Role` attribute if you want to control how variants recolour them.
 2. Right-click → **Save to File** as `assets/models/<name>.rbxm`. Rojo syncs it to
    `ReplicatedStorage.Assets.Brainrots.<name>`.
@@ -45,5 +45,5 @@ model.
    `Hover` / `Idle` attributes on the saved model.
 4. Run `scripts/check.sh`. The contract test covers the part-built keys; check the mesh one in Studio.
 
-Nothing else changes: nameplates, variants, carpet walking, pedestals, saves and income all go through the
+Nothing else changes: nameplates, variants, belt walking, pedestals, saves and income all go through the
 contract. No Creator Store models are inserted without the owner's say-so (D20 §4).

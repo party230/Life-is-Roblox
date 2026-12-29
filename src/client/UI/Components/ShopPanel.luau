@@ -279,7 +279,7 @@ local function ShopPanel(scope: Scope, store: Store.Store): Instance
 					-- odds footer
 					Button(scope, {
 						size = Vector2.new(44, 44),
-						position = UDim2.new(0, 32, 1, -58),
+						position = UDim2.new(0, 32, 1, -49),
 						color = Theme.blue,
 						text = "i",
 						textSize = 24,
@@ -293,11 +293,11 @@ local function ShopPanel(scope: Scope, store: Store.Store): Instance
 								then oddsLine(Config.Rarities.list) .. "\n" .. oddsLine(Config.Variants.list)
 								else "Odds"
 						end),
-						size = 17,
+						size = 14, -- two lines have to fit under the belt
 						body = true,
 						color = Theme.ink,
 						align = Enum.TextXAlignment.Left,
-						position = UDim2.new(0, 86, 1, -38),
+						position = UDim2.new(0, 86, 1, -26),
 						anchor = Vector2.new(0, 0.5),
 					}),
 				},

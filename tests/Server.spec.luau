@@ -4,6 +4,7 @@ local Harness = require("./Harness")
 local describe, it, expect = Harness.describe, Harness.it, Harness.expect
 
 local Server = require("./FakeServer")
+local World = require("./ServerWorld")
 local roblox = require("@lune/roblox")
 local Vector3, Color3 = roblox.Vector3, roblox.Color3
 local load = Server.load
@@ -12,63 +13,17 @@ Server.start()
 local Config = load("src/shared/Config/init.luau")
 local Belt = load("src/shared/Logic/Belt.luau")
 local BeltTrack = load("src/shared/World/BeltTrack.luau")
-local Builder = load("src/server/World/Builder.luau")
 local Hub = load("src/server/World/Hub.luau")
 local Entitlements = load("src/server/Entitlements.luau")
-local Roll = load("src/shared/Logic/Roll.luau")
 local BaseService = load("src/server/Services/BaseService.luau")
 local BrainrotService = load("src/server/Services/BrainrotService.luau")
 local CycleService = load("src/server/Services/CycleService.luau")
 local DataService = load("src/server/Services/DataService.luau")
 local LoyaltyService = load("src/server/Services/LoyaltyService.luau")
 
-local hub = Builder.hub()
-
-local function onBelt()
-	return hub.beltItems:GetChildren()
-end
-
-local function distOf(model)
-	return Belt.walked(model:GetAttribute("BeltDist"), Server.now() - model:GetAttribute("BeltAt"))
-end
-
-local function promptOf(model)
-	return model.PrimaryPart:FindFirstChildOfClass("ProximityPrompt")
-end
-
--- The id a player's shop screen has for a brainrot on the belt.
-local function idOf(player, model)
-	for _, l in Server.last(player, "ShopState")[1].listings do
-		if l.startAt == model:GetAttribute("BeltAt") then
-			return l.id
-		end
-	end
-	error("not listed")
-end
-
--- Beside the belt at a buy point.
-local function goToBuyPoint(player, index)
-	local cf = BeltTrack.cframe(Belt.distAt(Config.Layout.BUY_POINTS[index]))
-	Server.moveTo(player, (cf * roblox.CFrame.new(9.6, 0, 0)).Position)
-end
-
--- Waits until a brainrot is on offer at a buy point and returns its model and prompt.
-local function waitForOffer(index)
-	for _ = 1, 200 do
-		for _, model in onBelt() do
-			if Belt.buyPointAt(distOf(model)) == index and promptOf(model).Enabled then
-				return model, promptOf(model)
-			end
-		end
-		Server.advance(0.1)
-	end
-	error("nothing came past the buy point")
-end
-
-local function own(player, speciesId, rarity, variant)
-	local b = Roll.newBrainrot(BrainrotService.newId(), speciesId, rarity, variant, player.UserId, 0)
-	return b, BrainrotService.give(player, b)
-end
+local hub, own, onBelt, distOf = World.hub, World.own, World.onBelt, World.distOf
+local promptOf, idOf, goToBuyPoint, waitForOffer =
+	World.promptOf, World.idOf, World.goToBuyPoint, World.waitForOffer
 
 local nextUser = 100
 local function join(name)

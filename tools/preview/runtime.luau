@@ -191,7 +191,7 @@ local function mirror(dir, name, parent)
 		local full = dir .. "/" .. entry
 		if fs.isDir(full) then
 			mirror(full, entry, node)
-		elseif entry == "init.server.luau" then
+		elseif entry == "init.server.luau" or entry == "init.client.luau" then
 			instOf[full] = node -- Rojo turns the folder into the Script
 		elseif string.match(entry, "%.luau$") and entry ~= "init.luau" then
 			local m = Instance.new("ModuleScript")
@@ -211,6 +211,7 @@ mirror("src/server", "Server", serverScripts)
 -- Helpers --------------------------------------------------------------------------------------------------
 
 Runtime.load = load
+Runtime.mirror = mirror
 Runtime.workspace = workspace
 Runtime.Random = Random
 Runtime.CFrame = CFrameShim

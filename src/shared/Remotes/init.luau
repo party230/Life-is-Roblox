@@ -58,7 +58,7 @@ local Remotes = {
 	DevAction = Net.clientEvent(
 		"DevAction",
 		Guard.args(Guard.literal("ExpireTimers", "Midnight", "RareSpawn", "AddCash")),
-		{ burst = 2, perSecond = 1 }
+		{ burst = 5, perSecond = 2 }
 	) :: Net.ClientEvent<string>,
 	-- Studio only (ignored on live servers): jump to the next Day or Night.
 	DevSetPhase = Net.clientEvent(

@@ -315,3 +315,31 @@ Implementation choices:
   level with friendly battles. Reasons and figures are in `docs/DESIGN_V4.md`.
 - **Unconfirmed:** whether winner-takes-the-brainrot battles are allowed under Roblox's gambling rules.
 - **Status:** images and plan only. No game code changes until the owner approves.
+
+**D41. v4 step 1 built.** The owner said "Build step 1" and left the questions in `docs/DESIGN_V4.md` open, so the build
+follows the approved images and that file's defaults.
+- **Assumed from the images:** the meadow (not the Haunted Mall), the six original brainrots, and no nursery, eggs or
+  growth.
+- **Overrides:** D36 (Gold is back, Evil is called Dark), D21 (the meme roster is gone), D38/D39 (nursery, eggs, growth,
+  featured spawns, buying anywhere on the carpet), and the Rotter, waves and defences from the first spec.
+- **Two phases only.** Dusk and the dawn vote aren't in the doc. Day is 600 s and night 240 s, on a real clock. The slice
+  mode that froze it is gone.
+- **The belt runs at night.** The doc doesn't close it.
+- **Buying:** a prompt on the brainrot itself, live only in front of a buy point. The server checks the window (0.5 s of
+  grace for lag), the distance and the cash, in that order of arrival.
+- **Full pedestals (the doc doesn't say):** the best earners always stand on the pedestals, chosen automatically. A
+  better one replaces the weakest, which goes to storage (50 places, earns nothing, never gets hungry). A brainrot that
+  is running away is never replaced. When everything is full, buying is refused. The doc has no selling, so a full
+  storage can't be emptied yet; this is a question for the owner.
+- **Escaped brainrots** join the belt in a gap between two others and use up one of its 12 places. One that nobody buys
+  is gone after its lap.
+- **The client moves the belt.** The server sends where and when each brainrot stepped on, plus rough 10 Hz positions;
+  each client walks them smoothly from that (`Logic/Belt`, `WorldAnimator`).
+- **Kept until step 2:** the Bond Collar, income from loyalty (x0.5 to x2), the runaway timer, midnight runs and the 18
+  foods (without growth).
+- **Save v5** wipes brainrots, food and cash, because the old brainrots no longer exist. It keeps settings, the base
+  name, the streak and receipts.
+- **Remotes:** each call is checked and rate-limited once, however many services listen. It used to be once per
+  listener, which dropped calls.
+- **Testing:** `tests/FakeEngine.luau` runs the real server and client in Lune on a virtual clock. It doesn't cover
+  physics, rendering, pathfinding round walls or DataStores, so those still need Studio.

@@ -1,6 +1,7 @@
 # Rot Shift (working title)
 
-Raise brainrots by day, defend them by night. A Roblox game in strict Luau.
+Buy brainrots off a shared conveyor and grow your base. A Roblox game in strict Luau, built in the six steps of
+`docs/DESIGN_V4.md`. Step 1 is built: `docs/checklists/step-1.md` says how to play and test it in Studio.
 
 ## Setup
 
@@ -19,6 +20,19 @@ scripts/check.sh --fix  # same, but formats with StyLua first
 
 CI (`.github/workflows/ci.yml`) runs the same script on every push.
 
+`tests/Server.spec.luau` and `tests/Client.spec.luau` run the real server and the real client (Fusion screens included)
+on a small stand-in for the engine (`tests/FakeEngine.luau`). They cover the rules and the screens, not physics,
+rendering or DataStores.
+
+## Previews
+
+Pictures made from the game's own code, without Studio (`npm ci` in `tools/preview` once):
+
+```
+lune run tools/preview/world.luau > build/world.json && node tools/preview/world.mjs build/world.json assets/previews
+lune run tools/preview/ui.luau > build/ui.json && node tools/preview/ui.mjs build/ui.json assets/previews
+```
+
 ## Layout
 
 ```
@@ -26,8 +40,9 @@ src/
   server/   init.server.luau (bootstrap), Services/, Vendor/ProfileStore
   client/   init.client.luau (bootstrap), Controllers/, UI/
   shared/   Config/ (all tunables), Types/, Util/, Remotes/, Data/ (save template + migrations)
-assets/     mockups/, concept/
-tests/      *.spec.luau, run under Lune (`lune run tests/run.luau`)
+assets/     mockups/ (approved designs), previews/ (pictures of the built game)
+tests/      *.spec.luau, run under Lune (`lune run tests/run.luau`, or `lune run tests/run.luau World` for one)
+tools/      preview and mockup renderers
 ```
 
 ## Conventions

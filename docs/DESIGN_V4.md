@@ -1,4 +1,4 @@
-# v4 rebuild: design proposal (NOT built, waiting for the owner's feedback)
+# v4 rebuild: design (approved; step 1 of 6 built)
 
 Source: the owner's "Rot Shift game design doc" (v1) and the request "rebuild the game with these features but keep
 the world building style the same".
@@ -8,7 +8,8 @@ black neon bases. The doc's Haunted Mall is a setting ("decides the map's look, 
 the rules"), so it is left out and its places keep their job under their current look: the elevator is the portal, the
 Snack Bar is the Food Shop, the Security Desk is the Gadget Shop, the mall directory is the Index board.
 
-No game code has changed. `src/` is still the v3 build.
+**Status:** the owner said "Build step 1" without answering the questions below, so the build follows the images and the
+defaults here. Step 1 is built (D41; test it with `docs/checklists/step-1.md`). Steps 2 to 6 are not.
 
 ## Images (`assets/mockups/v4/`)
 
@@ -90,9 +91,9 @@ round walls, no income while running, catching your own runaway by touch or bonk
 6. **Paid shutter and scans:** an earlier rule said nothing sold may stop stealing or reveal loyalty. The doc sells
    both. The doc was followed. Still wanted?
 
-## Build order after approval (doc §16)
+## Build order (doc §16)
 
-1. Map, conveyor, buying, pedestals, cash, the new roster and mutations
+1. Map, conveyor, buying, pedestals, cash, the new roster and mutations: **built**
 2. Loyalty, food shop, escapes
 3. Stealing, bonk, shutters, scanner
 4. Battles, types, specials, colosseum, spectating
