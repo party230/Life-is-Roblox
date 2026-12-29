@@ -111,21 +111,6 @@ describe("Character models", function()
 				end
 			end
 			expect(parts <= MAX_PARTS).to.equal(true)
-			if _G.MODEL_STATS then
-				print(
-					string.format(
-						"%-26s x %5.2f..%5.2f  y %5.2f..%5.2f  z %5.2f..%5.2f  parts %d",
-						def.id,
-						lo.X,
-						hi.X,
-						lo.Y,
-						hi.Y,
-						lo.Z,
-						hi.Z,
-						parts
-					)
-				)
-			end
 		end)
 	end
 
