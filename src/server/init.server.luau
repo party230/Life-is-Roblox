@@ -26,6 +26,7 @@ local services: { Service } = {
 	require(Services.BrainrotService) :: Service,
 	require(Services.EconomyService) :: Service,
 	require(Services.ShopService) :: Service,
+	require(Services.SellService) :: Service,
 	require(Services.FoodService) :: Service,
 	require(Services.LoyaltyService) :: Service,
 	require(Services.MonetizationService) :: Service,

@@ -166,6 +166,29 @@ function Client.start(player, world)
 		error(`no button on screen says "{text}"; there is: {table.concat(self.texts(), " | ")}`)
 	end
 
+	-- Taps the card (storage grid) showing all of these texts.
+	function self.pressCard(...)
+		for _, card in gui:GetDescendants() do
+			if card.Name == "Card" and shown(card) then
+				local missing = {}
+				for _, text in { ... } do
+					missing[text] = true
+				end
+				for _, d in card:GetDescendants() do
+					if d:IsA("TextLabel") then
+						missing[d.Text] = nil
+					end
+				end
+				if next(missing) == nil then
+					Engine.signalOf(card:FindFirstChildWhichIsA("GuiButton"), "Activated"):Fire()
+					Engine.advance(0.1)
+					return
+				end
+			end
+		end
+		error(`no card on screen shows "{table.concat({ ... }, " + ")}"`)
+	end
+
 	function self.showCard(brainrotId)
 		self.store.cardBrainrot:set(brainrotId)
 	end

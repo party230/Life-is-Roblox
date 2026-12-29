@@ -1,6 +1,6 @@
 # Step 1: test it in Studio
 
-Step 1 is the map, the conveyor, buying, pedestals, cash, the new brainrots and their mutations. Food, loyalty and
+Step 1 is the map, the conveyor, buying, selling, pedestals, cash, the brainrots and their mutations. Food, loyalty and
 runaways still work the old way until step 2.
 
 ## Open it
@@ -10,7 +10,7 @@ runaways still work the old way until step 2.
    **Connect** and accept.
 4. Press **Play**. For the two-player checks use **Test → Clients and Servers** with 2 players.
 
-Old test saves start again with $100. Saves only persist in Studio if **Game Settings → Security → Enable Studio Access
+Test saves from the last round keep everything: the six stand-in brainrots turn into originals. Saves only persist in Studio if **Game Settings → Security → Enable Studio Access
 to API Services** is on.
 
 ## Studio-only buttons (left side)
@@ -35,10 +35,29 @@ to API Services** is on.
 - [ ] **Rare spawn**: banner and flashing red lights at the portal, a message on your screen, and a sound.
 - [ ] Two players press Buy on the same one: only the first gets it, the other keeps their cash.
 
+**Brainrots**
+- [ ] The six on the belt are the originals: Tralalero Tralala, Tung Tung Tung Sahur, Bombardiro Crocodilo, Ballerina
+      Cappuccina, Brr Brr Patapim and Cappuccino Assassino.
+- [ ] Bombardiro flies with its propellers turning, and Ballerina twirls.
+- [ ] Bombardiro's wings clear the BUY HERE posts and the portal.
+
 **Base and cash**
 - [ ] 10 pedestals are open and 6 say how they unlock.
 - [ ] Walk over your collector: the cash goes to you.
 - [ ] Fill all 10, then buy a better one: it takes the worst one's place, and the Shop screen shows "1 in storage".
+
+**Selling** (press **+$10M**, then buy a dozen or so first)
+- [ ] Feed prompt on a brainrot: its card has an orange **SELL** button with the price. It asks before selling.
+- [ ] **Storage** (left, under Shop) shows a red number when brainrots are waiting. It opens **My Brainrots**.
+- [ ] Tap a few, press **+ Plain Commons**, press **Clear**. The orange button counts them and adds up the price.
+- [ ] With more than 14 in storage, the grid scrolls all the way to the last row (try a phone in the emulator too).
+- [ ] Pick a Gold, Rainbow, Dark or Epic one: the question has a red line naming it.
+- [ ] Sell one off a pedestal: the best one in storage takes its place.
+- [ ] With one brainrot left, it won't sell.
+
+**Running out**
+- [ ] With no brainrots and $100, the Food Shop won't sell you food.
+- [ ] Let your only brainrot run away and be left with under $100: you get topped up to $100.
 
 **Shop screen**
 - [ ] The cards count down to when each one reaches a sign. **i** shows the odds.
@@ -58,7 +77,8 @@ to API Services** is on.
 2. The hub by day, and again at night.
 3. The Shop screen with the odds open.
 4. A brainrot at a BUY HERE sign with the Buy prompt showing.
-5. Anything that looks wrong, with the **Output** window in the picture.
+5. My Brainrots with a few picked, on a phone in the emulator.
+6. Anything that looks wrong, with the **Output** window in the picture.
 
 ## Not in step 1
 These places are built but say "coming soon": Gadget Shop, Leaderboards, Index, Trade Zone, Rebirth Fountain, steal pad,

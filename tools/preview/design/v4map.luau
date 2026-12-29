@@ -332,15 +332,15 @@ end
 local screenRows = if SCENE == "boss"
 	then {
 		{ text = "COLOSSEUM BOSS", color = "#FF5C5C", h = 1.2 },
-		{ text = "GIANT DARK THUNDERPUFF", color = "#FFFFFF", h = 0.9 },
+		{ text = "GIANT DARK CAPPUCCINO ASSASSINO", color = "#FFFFFF", h = 0.9 },
 		{ bar = 0.62, color = "#FF3B3B", h = 0.9 },
 		{ text = "6:18 left   12 fighters", color = "#FFD23F", h = 0.8 },
 	}
 	else {
 		{ text = "TURN 4", color = "#FFD23F", h = 0.8 },
-		{ text = "Lampion  Lv 18", color = "#FF9A5C", h = 0.8 },
+		{ text = "Tralalero Tralala  Lv 18", color = "#FF9A5C", h = 0.8 },
 		{ bar = 0.73, color = "#3DDC84", h = 0.75 },
-		{ text = "Toastronaut  Lv 21", color = "#FFE23D", h = 0.8 },
+		{ text = "Brr Brr Patapim  Lv 21", color = "#FFE23D", h = 0.8 },
 		{ bar = 0.53, color = "#3DDC84", h = 0.75 },
 		{ text = "GG  W  ♥  W  GG", color = "#FF8FE5", h = 0.7 },
 	}
@@ -420,7 +420,7 @@ for _, f in { Enum.NormalId.Front, Enum.NormalId.Back } do
 end
 V4.label(polar(BELT.radius, 0, 32), {
 	{ text = "SECRET SPAWNED!", color = "#FFFFFF" },
-	{ text = "Dark Thunderpuff is on the belt", color = "#FF3B3B", weight = 0.7 },
+	{ text = "Dark Cappuccino Assassino is on the belt", color = "#FF3B3B", weight = 0.7 },
 }, 28, 3)
 -- buy points: an arch over the belt and a pad on each side
 for _, deg in BUY_POINTS do
@@ -453,18 +453,18 @@ for _, deg in BUY_POINTS do
 end
 for i, item in
 	{
-		{ "thunderpuff", "Secret", "Dark" },
-		{ "pickelbo", "Common", "Normal" },
-		{ "mushmallow", "Uncommon", "Normal" },
-		{ "toastronaut", "Common", "Gold" },
-		{ "lampion", "Rare", "Normal", "escaped" },
-		{ "teapotamus", "Common", "Normal" },
-		{ "pickelbo", "Uncommon", "Normal" },
-		{ "mushmallow", "Common", "Normal" },
-		{ "thunderpuff", "Rare", "Normal" },
-		{ "teapotamus", "Epic", "Rainbow" },
-		{ "toastronaut", "Common", "Normal" },
-		{ "lampion", "Uncommon", "Normal" },
+		{ "cappuccino_assassino", "Secret", "Dark" },
+		{ "tung_tung_tung_sahur", "Common", "Normal" },
+		{ "ballerina_cappuccina", "Uncommon", "Normal" },
+		{ "brr_brr_patapim", "Common", "Gold" },
+		{ "tralalero_tralala", "Rare", "Normal", "escaped" },
+		{ "bombardiro_crocodilo", "Common", "Normal" },
+		{ "tung_tung_tung_sahur", "Uncommon", "Normal" },
+		{ "ballerina_cappuccina", "Common", "Normal" },
+		{ "cappuccino_assassino", "Rare", "Normal" },
+		{ "bombardiro_crocodilo", "Epic", "Rainbow" },
+		{ "brr_brr_patapim", "Common", "Normal" },
+		{ "tralalero_tralala", "Uncommon", "Normal" },
 	}
 do
 	V4.brainrot(item[1], item[2], item[3], beltCF(12 + (i - 1) * 30), { price = item[4] or true })
@@ -696,24 +696,24 @@ local function hpPlate(model, name, sub, hp, color, charge)
 		roblox.UDim2.fromScale(8.5, 4.4)
 end
 if SCENE ~= "boss" then
-	-- Toastronaut's special: burning toast orbits Lampion ("Burnt Orbit", hits twice)
+	-- Brr Brr Patapim's special: burning toast orbits Tralalero Tralala ("Burnt Orbit", hits twice)
 	local a, b = polar(11, 200, sandTop), polar(11, 20, sandTop)
 	local toast = V4.brainrot(
-		"toastronaut",
+		"brr_brr_patapim",
 		"Epic",
 		"Normal",
 		CFrame.lookAt(a, Vector3.new(b.X, a.Y, b.Z)),
 		{ nameplate = false, scale = 1.5 }
 	)
-	hpPlate(toast, "Toastronaut", "Epic  Lv 21", 0.53, "#C98BFF", "SPECIAL!")
+	hpPlate(toast, "Brr Brr Patapim", "Epic  Lv 21", 0.53, "#C98BFF", "SPECIAL!")
 	local lamp = V4.brainrot(
-		"lampion",
+		"tralalero_tralala",
 		"Legendary",
 		"Normal",
 		CFrame.lookAt(b, Vector3.new(a.X, b.Y, a.Z)),
 		{ nameplate = false, scale = 1.5 }
 	)
-	hpPlate(lamp, "Lampion", "Legendary  Lv 18", 0.73, "#FFC04D", "special ready")
+	hpPlate(lamp, "Tralalero Tralala", "Legendary  Lv 18", 0.73, "#FFC04D", "special ready")
 	for k = 0, if SCENE == "battle" then 9 else -1 do -- "idle" leaves the attack out (battle UI background)
 		local ang = k * 36
 		local r = 6.4
@@ -738,27 +738,27 @@ if SCENE ~= "boss" then
 	V4.person(CFrame.lookAt(polar(18.5, 20, sandTop), Vector3.new(0, sandTop, 0)), 7)
 else
 	local boss = V4.brainrot(
-		"thunderpuff",
+		"cappuccino_assassino",
 		"Secret",
 		"Dark",
 		CFrame.lookAt(polar(3, 20, sandTop), polar(30, 205, sandTop)),
 		{ nameplate = false, scale = 3.3 }
 	)
 	V4.plate(boss, {
-		{ text = "GIANT DARK THUNDERPUFF", color = "#FF5C5C", h = 1.6 },
+		{ text = "GIANT DARK CAPPUCCINO ASSASSINO", color = "#FF5C5C", h = 1.6 },
 		{ bar = 0.62, color = "#FF3B3B", back = "#14121C", h = 1.4 },
 	}, 3).Size =
 		roblox.UDim2.fromScale(26, 4.4)
 	for i, id in
 		{
-			"toastronaut",
-			"pickelbo",
-			"mushmallow",
-			"lampion",
-			"teapotamus",
-			"toastronaut",
-			"pickelbo",
-			"lampion",
+			"brr_brr_patapim",
+			"tung_tung_tung_sahur",
+			"ballerina_cappuccina",
+			"tralalero_tralala",
+			"bombardiro_crocodilo",
+			"brr_brr_patapim",
+			"tung_tung_tung_sahur",
+			"tralalero_tralala",
 		}
 	do
 		local deg = 130 + i * 19
@@ -987,17 +987,10 @@ local function base(index, opts)
 	cyl(model, "StealPadRing", 10, 0.3, pad * CFrame.new(0, 0.15, 0), "#FFFFFF")
 	cyl(model, "StealPad", 9, 0.4, pad * CFrame.new(0, 0.2, 0), "#FF4FD8", { material = Enum.Material.Neon })
 	if opts.sign then
-		Blocks.floating(
-			col,
-			{
-				{ text = opts.cash or "$0", color = "#7CFF9B" },
-				{ text = "COLLECT", color = "#FFFFFF", weight = 0.7 },
-			},
-			7,
-			1.4,
-			3.6,
-			120
-		)
+		Blocks.floating(col, {
+			{ text = opts.cash or "$0", color = "#7CFF9B" },
+			{ text = "COLLECT", color = "#FFFFFF", weight = 0.7 },
+		}, 7, 1.4, 3.6, 120)
 		V4.label(
 			(pad * CFrame.new(0, 4, 0)).Position,
 			{ { text = "STEAL PAD", color = "#FF8FE5" } },
@@ -1029,16 +1022,10 @@ local function base(index, opts)
 			{ material = Enum.Material.Neon, transparency = if slot.open then 0.2 else 0.6 }
 		)
 		if not slot.open and opts.sign == "Your Base" then
-			V4.label(
-				(c * CFrame.new(0, 4, 0)).Position,
-				{
-					{ text = "🔒 Rebirth", color = "#D9B3FF" },
-					{ text = "or +4 pass", color = "#FFFFFF", weight = 0.8 },
-				},
-				6,
-				0.95,
-				120
-			)
+			V4.label((c * CFrame.new(0, 4, 0)).Position, {
+				{ text = "🔒 Rebirth", color = "#D9B3FF" },
+				{ text = "or +4 pass", color = "#FFFFFF", weight = 0.8 },
+			}, 6, 0.95, 120)
 		end
 		if item then
 			V4.brainrot(
@@ -1057,17 +1044,17 @@ local yours = base(1, {
 	sign = "Your Base",
 	cash = "$84.2K",
 	brainrots = {
-		{ "toastronaut", "Epic", "Normal", 0.92 },
-		{ "pickelbo", "Common", "Gold", 0.7 },
-		{ "mushmallow", "Rare", "Normal", 0.21 },
-		{ "lampion", "Legendary", "Normal", 0.55 },
-		{ "teapotamus", "Uncommon", "Normal", 0.08 },
-		{ "thunderpuff", "Mythic", "Dark", 0.83 },
-		{ "pickelbo", "Uncommon", "Normal", 0.4 },
-		{ "toastronaut", "Rare", "Rainbow", 1 },
+		{ "brr_brr_patapim", "Epic", "Normal", 0.92 },
+		{ "tung_tung_tung_sahur", "Common", "Gold", 0.7 },
+		{ "ballerina_cappuccina", "Rare", "Normal", 0.21 },
+		{ "tralalero_tralala", "Legendary", "Normal", 0.55 },
+		{ "bombardiro_crocodilo", "Uncommon", "Normal", 0.08 },
+		{ "cappuccino_assassino", "Mythic", "Dark", 0.83 },
+		{ "tung_tung_tung_sahur", "Uncommon", "Normal", 0.4 },
+		{ "brr_brr_patapim", "Rare", "Rainbow", 1 },
 		false,
-		{ "mushmallow", "Common", "Normal", 0.62 },
-		{ "thunderpuff", "Rare", "Normal", 0.34 },
+		{ "ballerina_cappuccina", "Common", "Normal", 0.62 },
+		{ "cappuccino_assassino", "Rare", "Normal", 0.34 },
 	},
 })
 local raided = base(2, {
@@ -1075,12 +1062,12 @@ local raided = base(2, {
 	cash = "$12.9K",
 	shutter = 0.3,
 	brainrots = {
-		{ "pickelbo", "Rare", "Normal" },
-		{ "teapotamus", "Uncommon", "Normal" },
+		{ "tung_tung_tung_sahur", "Rare", "Normal" },
+		{ "bombardiro_crocodilo", "Uncommon", "Normal" },
 		false,
-		{ "mushmallow", "Epic", "Normal" },
-		{ "toastronaut", "Common", "Normal" },
-		{ "thunderpuff", "Uncommon", "Normal" },
+		{ "ballerina_cappuccina", "Epic", "Normal" },
+		{ "brr_brr_patapim", "Common", "Normal" },
+		{ "cappuccino_assassino", "Uncommon", "Normal" },
 	},
 })
 local locked = base(3, {
@@ -1088,10 +1075,10 @@ local locked = base(3, {
 	cash = "$402K",
 	shutter = 1,
 	brainrots = {
-		{ "lampion", "Mythic", "Gold" },
-		{ "toastronaut", "Legendary", "Normal" },
-		{ "thunderpuff", "Epic", "Normal" },
-		{ "pickelbo", "Rare", "Rainbow" },
+		{ "tralalero_tralala", "Mythic", "Gold" },
+		{ "brr_brr_patapim", "Legendary", "Normal" },
+		{ "cappuccino_assassino", "Epic", "Normal" },
+		{ "tung_tung_tung_sahur", "Rare", "Rainbow" },
 	},
 })
 V4.label(
@@ -1105,12 +1092,12 @@ for i = 4, BASES do
 	base(i, { sign = if i % 4 == 0 then "FREE BASE" else nil })
 end
 
--- the steal: a thief runs out of BlockyBen's gate carrying a Lampion, the owner swings the bat behind them
+-- the steal: a thief runs out of BlockyBen's gate carrying a Tralalero Tralala, the owner swings the bat behind them
 do
 	local thief = raided * CFrame.new(3, 0.5, -54)
 	V4.person(thief * CFrame.Angles(0, 0, 0), 5, { arms = "up" })
 	local carried = V4.brainrot(
-		"lampion",
+		"tralalero_tralala",
 		"Legendary",
 		"Normal",
 		thief * CFrame.new(0, 6, 0) * CFrame.Angles(0, 0, math.rad(8)),
@@ -1118,7 +1105,7 @@ do
 	)
 	V4.plate(carried, {
 		{ text = "STOLEN!  0:32", color = "#FF5C5C", h = 1.2 },
-		{ text = "Lampion", color = "#FFFFFF", h = 0.9 },
+		{ text = "Tralalero Tralala", color = "#FFFFFF", h = 0.9 },
 		{ text = "Legendary", color = "#FFB21E", h = 0.8 },
 	}, 0.8).Size =
 		roblox.UDim2.fromScale(8, 3.4)

@@ -16,6 +16,7 @@ function Public.brainrot(b: Types.Brainrot, slot: number?): Types.PublicBrainrot
 		incomePerSec = Income.effective(b),
 		isStolen = b.isStolen,
 		slot = slot,
+		running = b.running == true,
 		loyalty = b.loyalty,
 		timerDays = b.timerDays,
 		timerFullDays = b.timerFullDays,

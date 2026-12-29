@@ -49,6 +49,11 @@ local Remotes = {
 		Guard.args(Guard.guid, foodId, Guard.integer(1, Config.Food.FEED_MAX_QUANTITY)),
 		{ burst = 6, perSecond = 3 }
 	) :: Net.ClientEvent<string, string, number>,
+	SellBrainrots = Net.clientEvent(
+		"SellBrainrots",
+		Guard.args(Guard.list(Guard.guid, Config.Game.MAX_SLOTS + Config.Game.STORAGE_SLOTS)),
+		{ burst = 3, perSecond = 1 }
+	) :: Net.ClientEvent<{ string }>,
 	SetCollar = Net.clientEvent(
 		"SetCollar",
 		Guard.args(Guard.guid, Guard.boolean),

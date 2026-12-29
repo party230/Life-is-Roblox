@@ -26,14 +26,22 @@ end
 
 -- Design doc §3 ----------------------------------------------------------------------------------------------
 
-V4.ROSTER = { "toastronaut", "pickelbo", "mushmallow", "lampion", "teapotamus", "thunderpuff" }
+V4.ROSTER = {
+	"brr_brr_patapim",
+	"tung_tung_tung_sahur",
+	"ballerina_cappuccina",
+	"tralalero_tralala",
+	"bombardiro_crocodilo",
+	"cappuccino_assassino",
+}
+-- the types are stand-ins: the originals get theirs with battles (step 4)
 V4.SPECIES = {
-	toastronaut = { name = "Toastronaut", type = "Electric" },
-	pickelbo = { name = "Pickelbo", type = "Water" },
-	mushmallow = { name = "Mushmallow", type = "Nature" },
-	lampion = { name = "Lampion", type = "Fire" },
-	teapotamus = { name = "Teapotamus", type = "Water" },
-	thunderpuff = { name = "Thunderpuff", type = "Electric" },
+	brr_brr_patapim = { name = "Brr Brr Patapim", type = "Electric" },
+	tung_tung_tung_sahur = { name = "Tung Tung Tung Sahur", type = "Water" },
+	ballerina_cappuccina = { name = "Ballerina Cappuccina", type = "Nature" },
+	tralalero_tralala = { name = "Tralalero Tralala", type = "Fire" },
+	bombardiro_crocodilo = { name = "Bombardiro Crocodilo", type = "Water" },
+	cappuccino_assassino = { name = "Cappuccino Assassino", type = "Electric" },
 }
 V4.TYPE_COLOR = { Fire = "#FF7A2E", Water = "#4DB4FF", Nature = "#5BE05A", Electric = "#FFE23D" }
 V4.RARITY = {

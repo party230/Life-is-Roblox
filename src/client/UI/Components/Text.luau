@@ -17,6 +17,8 @@ export type Props = {
 	position: UsedAs<UDim2>?,
 	anchor: Vector2?,
 	width: number?, -- box width in design px (defaults to auto-size)
+	height: number?, -- box height (defaults to one line)
+	fit: boolean?, -- shrink from `size` until it fits the box, wrapping if it's tall enough (needs width)
 	align: Enum.TextXAlignment?,
 	outline: boolean?, -- ink outline (default true for display text)
 	body: boolean?, -- Nunito instead of Fredoka
@@ -26,31 +28,38 @@ export type Props = {
 
 local function Text(scope: Scope, props: Props): Instance
 	local outline = if props.outline == nil then not props.body else props.outline
+	local height = props.height or props.size + 6
+	local children: { Instance } = {}
+	if outline then
+		table.insert(
+			children,
+			scope:New("UIStroke")({
+				Color = Theme.ink,
+				Thickness = math.max(1.5, props.size / 10),
+				LineJoinMode = Enum.LineJoinMode.Round,
+			})
+		)
+	end
+	if props.fit then
+		table.insert(children, scope:New("UITextSizeConstraint")({ MaxTextSize = props.size }))
+	end
 	return scope:New("TextLabel")({
 		BackgroundTransparency = 1,
 		AnchorPoint = props.anchor or Vector2.zero,
 		Position = props.position or UDim2.new(),
-		Size = if props.width
-			then UDim2.fromOffset(props.width, props.size + 6)
-			else UDim2.fromOffset(0, props.size + 6),
+		Size = UDim2.fromOffset(props.width or 0, height),
 		AutomaticSize = if props.width then Enum.AutomaticSize.None else Enum.AutomaticSize.X,
 		FontFace = if props.body then Theme.body else Theme.display,
 		TextSize = props.size,
+		TextScaled = props.fit == true,
+		TextWrapped = props.fit == true,
 		Text = props.text,
 		TextColor3 = props.color or Theme.white,
 		TextXAlignment = props.align or Enum.TextXAlignment.Center,
 		TextTruncate = Enum.TextTruncate.None,
 		ZIndex = props.zIndex or 1,
 		Visible = if props.visible == nil then true else props.visible,
-		[Fusion.Children] = if outline
-			then {
-				scope:New("UIStroke")({
-					Color = Theme.ink,
-					Thickness = math.max(1.5, props.size / 10),
-					LineJoinMode = Enum.LineJoinMode.Round,
-				}),
-			}
-			else {},
+		[Fusion.Children] = children,
 	})
 end
 

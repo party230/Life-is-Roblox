@@ -11,6 +11,7 @@ local Format = require(ReplicatedStorage.Shared.Util.Format)
 local Income = require(ReplicatedStorage.Shared.Logic.Income)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Slots = require(ReplicatedStorage.Shared.Logic.Slots)
+local Types = require(ReplicatedStorage.Shared.Types)
 
 local Entitlements = require(script.Parent.Parent.Entitlements)
 local BaseService = require(script.Parent.BaseService)
@@ -114,6 +115,23 @@ local function onLoaded(player: Player, data: any)
 	Slots.fill(data, unlocked)
 end
 
+-- Without a brainrot there's no income, so a player with none and less than a Common costs would be stuck for good:
+-- they get the difference.
+local function topUp(player: Player, data: Types.PlayerData)
+	if next(data.brainrots) then
+		return
+	end
+	local short = Config.Rarities.byId.Common.price - data.cash - math.floor(data.uncollectedCash)
+	if short > 0 then
+		data.cash += short
+		Remotes.Notify:fireClient(
+			player,
+			"good",
+			`You're out of brainrots! Here's {Format.price(short)} so you can buy a new one.`
+		)
+	end
+end
+
 local function tick(dt: number)
 	local now = os.time()
 	for _, player in Players:GetPlayers() do
@@ -127,6 +145,7 @@ local function tick(dt: number)
 			if Entitlements.hasAutoCollect(player) then
 				collect(player)
 			end
+			topUp(player, data)
 			updateCollectorLabel(player)
 			EconomyService.sendCash(player)
 		end

@@ -127,6 +127,12 @@ function Validate.run(config: any): Result
 	if shop.ESCAPED_PRICE_MULT <= 0 or shop.ESCAPED_PRICE_MULT > 1 then
 		err("Shop.ESCAPED_PRICE_MULT must be in (0, 1]")
 	end
+	if shop.SELL_MULT <= 0 or shop.SELL_MULT >= shop.ESCAPED_PRICE_MULT then
+		err("Shop.SELL_MULT must be in (0, ESCAPED_PRICE_MULT), or escaped brainrots sell for a profit")
+	end
+	if not rarityIds[shop.SELL_WARN_RARITY] then
+		err(`Shop.SELL_WARN_RARITY: unknown rarity {shop.SELL_WARN_RARITY}`)
+	end
 	for id in shop.ALERT_RARITIES do
 		if not rarityIds[id] then
 			err(`Shop.ALERT_RARITIES: unknown rarity {id}`)

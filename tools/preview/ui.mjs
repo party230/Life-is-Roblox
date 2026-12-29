@@ -57,9 +57,12 @@ function html(n, inFlow) {
 		s.push(`font:${n.font === "Nunito" ? 700 : 600} ${n.textSize}px/1.15 ${n.font}, "Noto Color Emoji"`);
 		s.push(`color:${css(n.textColor)}`, `text-align:${n.align.toLowerCase()}`);
 		if (n.stroke) s.push(`-webkit-text-stroke:${n.stroke.width * 2}px ${css(n.stroke.color)}`, "paint-order:stroke fill");
-		inner = `<span class="t">${esc(n.text)}</span>`;
+		if (n.fit) s.push("white-space:normal", `font-size:${n.fit}px`);
+		inner = `<span class="t"${n.fit ? " data-fit" : ""}>${esc(n.text)}</span>`;
 	}
 	if (n.brainrot) inner = `<img src="${portrait(n.brainrot)}" style="width:100%;height:100%;object-fit:contain">`;
+	if (n.canvas > n.size[3])
+		inner += `<div style="position:absolute;right:0;top:0;border-radius:5px;width:${n.bar.width}px;height:${(100 * n.size[3]) / n.canvas}%;background:${css(n.bar.color)}"></div>`;
 	const kids = Object.values(n.children).map((c) => html(c, flows)).join("");
 	const box = n.alpha > 0 && !isText ? " data-box" : "";
 	return `<div${box} data-name="${esc(n.name)}" style="${esc(s.join(";")).replace(/"/g, "'")}">${inner}${kids}</div>`;
@@ -80,6 +83,13 @@ await Promise.all(
 			`<style>${fonts}*{box-sizing:border-box}body{margin:0}#s{position:relative;width:${W}px;height:${H}px;overflow:hidden;background:${background}}</style><div id="s">${html(scene.root)}</div>`,
 		);
 		await page.evaluate(() => document.fonts.ready);
+		await page.evaluate(() => {
+			for (const t of document.querySelectorAll("[data-fit]")) {
+				const box = t.parentElement, max = parseFloat(getComputedStyle(box).fontSize);
+				for (let size = max; size > 5 && (t.offsetWidth > box.clientWidth || t.scrollWidth > box.clientWidth || t.offsetHeight > box.clientHeight + 1); size -= 0.5)
+					box.style.fontSize = `${size}px`;
+			}
+		});
 		const spills = await page.evaluate(() =>
 			[...document.querySelectorAll(".t")].flatMap((t) => {
 				const box = t.parentElement.closest("[data-box]");

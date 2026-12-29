@@ -35,6 +35,19 @@ describe("Guard", function()
 		expect(Guard.literal("feed", "pet")("eat")).to.equal(false)
 	end)
 
+	it("validates lists: length, every item, and nothing but a list", function()
+		local check = Guard.list(Guard.guid, 2)
+		local a, b = "0A1B2C3D-0000-4000-8000-1234567890AB", "0A1B2C3D-0000-4000-8000-1234567890AC"
+		expect(check({ a })).to.equal(true)
+		expect(check({ a, b })).to.equal(true)
+		expect(check({})).to.equal(false)
+		expect(check({ a, b, a })).to.equal(false)
+		expect(check({ a, "nope" })).to.equal(false)
+		expect(check({ [2] = a })).to.equal(false)
+		expect(check({ a, extra = b })).to.equal(false)
+		expect(check(a)).to.equal(false)
+	end)
+
 	it("validates whole argument lists, rejecting extras", function()
 		local check = Guard.args(Guard.guid, Guard.optional(Guard.boolean))
 		local id = "0A1B2C3D-0000-4000-8000-1234567890AB"

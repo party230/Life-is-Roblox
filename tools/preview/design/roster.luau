@@ -30,12 +30,12 @@ end
 -- front row: one of each, at different rarities (any brainrot can roll any rarity)
 for i, entry in
 	{
-		{ "toastronaut", "Epic" },
-		{ "pickelbo", "Common" },
-		{ "mushmallow", "Rare" },
-		{ "lampion", "Legendary" },
-		{ "teapotamus", "Uncommon" },
-		{ "thunderpuff", "Mythic" },
+		{ "brr_brr_patapim", "Epic" },
+		{ "tung_tung_tung_sahur", "Common" },
+		{ "ballerina_cappuccina", "Rare" },
+		{ "tralalero_tralala", "Legendary" },
+		{ "bombardiro_crocodilo", "Uncommon" },
+		{ "cappuccino_assassino", "Mythic" },
 	}
 do
 	local pos = Vector3.new((i - 3.5) * 9, 0, 0)

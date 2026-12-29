@@ -68,7 +68,7 @@ describe("Joining", function()
 
 	it("keeps everyone's brainrots and cash between visits", function()
 		local ann = join("Ann")
-		own(ann, "pickelbo", "Rare", "Gold")
+		own(ann, "tung_tung_tung_sahur", "Rare", "Gold")
 		DataService.get(ann).cash = 4321
 		Server.leave(ann)
 		local again = Server.join(ann.UserId, "Ann")
@@ -197,19 +197,19 @@ describe("Pedestals", function()
 	it("puts your best earners on show and the rest in storage", function()
 		local ann = join("Ann")
 		for _ = 1, 10 do
-			own(ann, "mushmallow", "Common", "Normal")
+			own(ann, "ballerina_cappuccina", "Common", "Normal")
 		end
-		local rare, placed = own(ann, "lampion", "Rare", "Normal")
+		local rare, placed = own(ann, "tralalero_tralala", "Rare", "Normal")
 		expect(placed.where).to.equal("pedestal")
 		expect(placed.replaced.rarity).to.equal("Common")
-		local _, stored = own(ann, "lampion", "Common", "Normal")
+		local _, stored = own(ann, "tralalero_tralala", "Common", "Normal")
 		expect(stored.where).to.equal("storage")
 		local refs = BaseService.refsFor(ann)
 		expect(#refs.brainrots:GetChildren()).to.equal(10)
 		local snap = Server.last(ann, "DataSnapshot")[1]
 		expect(snap.storageCount).to.equal(2)
 		-- a freed pedestal goes to the best one waiting
-		BrainrotService.take(ann, rare.id)
+		BrainrotService.take(ann, { rare.id })
 		expect(#refs.brainrots:GetChildren()).to.equal(10)
 		expect(Server.last(ann, "DataSnapshot")[1].storageCount).to.equal(1)
 		Server.leave(ann)
@@ -218,7 +218,7 @@ describe("Pedestals", function()
 	it("opens four more with the pass", function()
 		local ann = join("Ann")
 		for _ = 1, 12 do
-			own(ann, "mushmallow", "Common", "Normal")
+			own(ann, "ballerina_cappuccina", "Common", "Normal")
 		end
 		local refs = BaseService.refsFor(ann)
 		expect(refs.lockLabels[11].Enabled).to.equal(true)
@@ -256,7 +256,7 @@ describe("Pedestals", function()
 
 	it("earns by the second into the collector, which you walk over", function()
 		local ann = join("Ann")
-		own(ann, "lampion", "Epic", "Normal") -- $250/s at starting loyalty
+		own(ann, "tralalero_tralala", "Epic", "Normal") -- $250/s at starting loyalty
 		local refs = BaseService.refsFor(ann)
 		Server.moveTo(ann, Vector3.new(0, 0, 0))
 		Server.advance(10)
@@ -270,12 +270,122 @@ describe("Pedestals", function()
 	end)
 end)
 
+describe("Selling", function()
+	local function cashOf(player)
+		return DataService.get(player).cash
+	end
+	-- Was that the last message they got?
+	local function told(player, text)
+		local last = Server.last(player, "Notify")
+		return last ~= nil and string.find(last[2], text, 1, true) ~= nil
+	end
+
+	it("pays half price on the spot, and the best one in storage steps up", function()
+		local ann = join("Ann")
+		local rare = own(ann, "tralalero_tralala", "Rare", "Gold")
+		for _ = 1, 9 do
+			own(ann, "ballerina_cappuccina", "Common", "Normal")
+		end
+		own(ann, "ballerina_cappuccina", "Common", "Normal")
+		local best = own(ann, "bombardiro_crocodilo", "Common", "Gold") -- replaces a Common on a pedestal
+		expect(Server.last(ann, "DataSnapshot")[1].storageCount).to.equal(2)
+		Server.moveTo(ann, Vector3.new(0, 0, 0)) -- off the collector
+		Server.send(ann, "SellBrainrots", { rare.id })
+		expect(cashOf(ann)).to.equal(100 + 5_000)
+		expect(told(ann, "Sold Gold Tralalero Tralala for $5,000.")).to.equal(true)
+		local data = DataService.get(ann)
+		expect(data.brainrots[rare.id]).to.equal(nil)
+		expect(data.brainrots[best.id]).to.be.ok()
+		expect(#BaseService.refsFor(ann).brainrots:GetChildren()).to.equal(10)
+		expect(Server.last(ann, "DataSnapshot")[1].storageCount).to.equal(1)
+		Server.leave(ann)
+	end)
+
+	it("sells a pile at once, from storage and pedestals", function()
+		local ann = join("Ann")
+		local ids = {}
+		for i = 1, 14 do
+			local b = own(ann, "ballerina_cappuccina", "Common", "Normal")
+			if i > 3 then
+				table.insert(ids, b.id)
+			end
+		end
+		Server.moveTo(ann, Vector3.new(0, 0, 0))
+		Server.send(ann, "SellBrainrots", ids)
+		expect(cashOf(ann)).to.equal(100 + 11 * 50)
+		expect(told(ann, "Sold 11 brainrots for $550.")).to.equal(true)
+		expect(#BaseService.refsFor(ann).brainrots:GetChildren()).to.equal(3)
+		-- sent twice: they're gone, so nothing happens
+		Server.advance(2)
+		Server.send(ann, "SellBrainrots", ids)
+		expect(cashOf(ann)).to.equal(100 + 11 * 50)
+		expect(told(ann, "nothing was sold")).to.equal(true)
+		Server.leave(ann)
+	end)
+
+	it("won't sell somebody else's, your last one, or one that's running away", function()
+		local ann, bob = join("Ann"), join("Bob")
+		local mine = own(ann, "brr_brr_patapim", "Epic", "Normal")
+		local other = own(ann, "brr_brr_patapim", "Common", "Normal")
+		local bobs = own(bob, "tralalero_tralala", "Mythic", "Dark")
+		Server.moveTo(ann, Vector3.new(0, 0, 0))
+		local function refused(ids, text)
+			Server.send(ann, "SellBrainrots", ids)
+			expect(told(ann, text)).to.equal(true)
+			expect(cashOf(ann)).to.equal(100)
+			Server.advance(1.5)
+		end
+		refused({ mine.id, bobs.id }, "nothing was sold")
+		refused({ mine.id, other.id }, "your last brainrot")
+		mine.timerDays, mine.leaving = 0, true
+		LoyaltyService.midnight()
+		expect(mine.running).to.equal(true)
+		refused({ mine.id }, "running away")
+		expect(DataService.get(bob).brainrots[bobs.id]).to.be.ok()
+		Server.leave(ann)
+		Server.leave(bob)
+	end)
+end)
+
+describe("Running out of everything", function()
+	it("tops you up to a Common's price, once, and only with no brainrots", function()
+		local ann = join("Ann")
+		local data = DataService.get(ann)
+		data.cash = 40
+		data.uncollectedCash = 25
+		Server.moveTo(ann, Vector3.new(0, 0, 0))
+		Server.advance(2.5)
+		expect(data.cash).to.equal(75) -- with the $25 in the collector that's $100
+		Server.advance(3)
+		expect(data.cash).to.equal(75)
+		own(ann, "brr_brr_patapim", "Common", "Normal")
+		data.cash, data.uncollectedCash = 0, 0
+		Server.advance(2.5)
+		expect(data.cash).to.equal(0)
+		Server.leave(ann)
+	end)
+
+	it("doesn't sell food to someone with no brainrot", function()
+		local ann = join("Ann")
+		Server.moveTo(ann, hub.foodCounter.CFrame.Position)
+		local food = Config.Food.list[1]
+		Server.send(ann, "BuyFood", food.id, 1)
+		expect(DataService.get(ann).cash).to.equal(100)
+		expect(DataService.get(ann).food[food.id]).to.equal(nil)
+		own(ann, "brr_brr_patapim", "Common", "Normal")
+		Server.advance(1.5)
+		Server.send(ann, "BuyFood", food.id, 1)
+		expect(DataService.get(ann).food[food.id]).to.equal(1)
+		Server.leave(ann)
+	end)
+end)
+
 describe("Runaways", function()
 	it("stops earning, runs to the belt, and is sold at 40% off to anyone", function()
 		local ann, bob = join("Ann"), join("Bob")
 		DataService.get(bob).cash = 1e9
-		local b = own(ann, "toastronaut", "Legendary", "Normal")
-		local stored = own(ann, "toastronaut", "Common", "Normal")
+		local b = own(ann, "brr_brr_patapim", "Legendary", "Normal")
+		local stored = own(ann, "brr_brr_patapim", "Common", "Normal")
 		Server.moveTo(ann, Vector3.new(0, 0, 0))
 		b.timerDays = 0.001
 		Server.advance(3)
@@ -313,7 +423,7 @@ describe("Runaways", function()
 
 	it("comes back to its pedestal when you catch it", function()
 		local ann = join("Ann")
-		local b = own(ann, "thunderpuff", "Rare", "Normal")
+		local b = own(ann, "cappuccino_assassino", "Rare", "Normal")
 		b.timerDays, b.leaving = 0, true
 		Server.moveTo(ann, Vector3.new(0, 0, 0))
 		LoyaltyService.midnight()
@@ -333,9 +443,9 @@ describe("Runaways", function()
 	it("leaves the ones in storage alone", function()
 		local ann = join("Ann")
 		for _ = 1, 10 do
-			own(ann, "mushmallow", "Rare", "Normal")
+			own(ann, "ballerina_cappuccina", "Rare", "Normal")
 		end
-		local b = own(ann, "mushmallow", "Common", "Normal")
+		local b = own(ann, "ballerina_cappuccina", "Common", "Normal")
 		local timer = b.timerDays
 		Server.advance(20)
 		expect(b.timerDays).to.equal(timer)

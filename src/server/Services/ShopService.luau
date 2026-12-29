@@ -177,7 +177,7 @@ function ShopService.buy(player: Player, listingId: string)
 		return refuse("You need a base first!")
 	end
 	if not BrainrotService.hasRoom(player) then
-		return refuse("Your pedestals and storage are full!")
+		return refuse("Your pedestals and storage are full. Sell some from Storage!")
 	end
 	local listing = item.listing
 	if not EconomyService.spend(player, listing.price) then

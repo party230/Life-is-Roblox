@@ -21,7 +21,7 @@ function Catalog.isPlaceholder(def: SpeciesDef): boolean
 	return def.model == "placeholder"
 end
 
--- "Gold Pickelbo", "Lampion": how messages name one.
+-- "Gold Tung Tung Tung Sahur", "Tralalero Tralala": how messages name one.
 function Catalog.fullName(speciesId: string, variant: string): string
 	local v = Config.Variants.byId[variant]
 	local name = Catalog.resolve(speciesId).displayName

@@ -330,7 +330,7 @@ follows the approved images and that file's defaults.
 - **Full pedestals (the doc doesn't say):** the best earners always stand on the pedestals, chosen automatically. A
   better one replaces the weakest, which goes to storage (50 places, earns nothing, never gets hungry). A brainrot that
   is running away is never replaced. When everything is full, buying is refused. The doc has no selling, so a full
-  storage can't be emptied yet; this is a question for the owner.
+  storage couldn't be emptied at first; selling (D42) fixes that.
 - **Escaped brainrots** join the belt in a gap between two others and use up one of its 12 places. One that nobody buys
   is gone after its lap.
 - **The client moves the belt.** The server sends where and when each brainrot stepped on, plus rough 10 Hz positions;
@@ -344,15 +344,29 @@ follows the approved images and that file's defaults.
 - **Testing:** `tests/FakeEngine.luau` runs the real server and client in Lune on a virtual clock. It doesn't cover
   physics, rendering, pathfinding round walls or DataStores, so those still need Studio.
 
-**D42. Selling brainrots (proposal, not built).** The owner asked for selling after step 1. It needs new screens, so the
-images come first: `assets/mockups/v4/ui-sell-card.png`, `ui-sell-storage.png`, `ui-sell-confirm.png`.
-- **Price:** half the normal price, mutation included. It has to stay under 60%, because escaped brainrots are resold at
-  60% and could otherwise be bought and sold for profit.
-- **Where:** a SELL button on the brainrot card, and a new Storage screen where several can be picked at once. Every sale
-  asks first.
+**D42. Selling brainrots.** The owner asked for selling after step 1, approved the images
+(`assets/mockups/v4/ui-sell-card.png`, `ui-sell-storage.png`, `ui-sell-confirm.png`) and had it built as drawn.
+- **Price:** half the full price, mutation included, whatever was paid (`Shop.SELL_MULT`). It has to stay under 60%,
+  because escaped brainrots are resold at 60% and could otherwise be bought and sold for profit; `Config/Validate`
+  refuses anything else. The cash goes straight to the player, not the collector.
+- **Where:** a SELL button on the brainrot card, and a Storage button under Shop for the My Brainrots screen, where
+  several can be picked at once. Every sale asks first.
 - **Not for sale:** one that's running away, your last one, and (from step 3) a stolen one before dawn, matching the
-  doc's trading rule.
-- **Gap found while drawing this:** a player with no brainrots and less than $100 can't buy anything or earn anything.
-  It can already happen: a new player who spends their $100 on food, or whose only brainrot runs away. Proposed fix: the
-  game tops them up to the price of a Common, and food can't be bought without a brainrot (so the top-up can't be turned
-  into free food).
+  doc's trading rule. The server checks all of them and sells everything asked for or nothing.
+- **Small things the images didn't settle:** long names shrink to fit. With more than five picked, the question shows
+  the four most valuable and "+N". Picks clear when you change tab or close the screen, so nothing hidden gets sold.
+- **The stuck player:** a player with no brainrots and less than $100 couldn't buy or earn anything (food bought with
+  the first $100, or the only brainrot running away). Now the game tops them up to a Common's price, counting what's in
+  their collector, and food can't be bought without a brainrot, so the top-up can't become free food.
+
+**D43. The original brainrots are back (overrides the roster in the design doc §3 and D40/D41).** The owner wants the
+original list kept, not the six designed for v4.
+- The 50 names from D21 are in `Config/Species.luau` again. Only the six with models can appear; the other 44 wait for
+  the owner's go-ahead (standing rule: "Don't build the other 44 until I approve").
+- Kept from the doc: rarity is rolled for every brainrot separately, so a Tung Tung Tung Sahur can be Common or Secret.
+  The list's old tiers are only headings now. With six models and none of them in the old Common, Uncommon or Secret
+  tiers, tying rarity to the character would leave most of the belt empty.
+- Types and special attacks: the doc only gives them for the six it named. New ones for the originals get proposed with
+  battles (step 4); until then the config has none.
+- Save v5 -> v6 turns each stand-in into one of the six originals, so nobody loses a brainrot.
+- The legal risk from D21 is back with them: LEGAL_REVIEW.md lists all 50 again.

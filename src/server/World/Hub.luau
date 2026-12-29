@@ -265,7 +265,7 @@ local function leaderboards(folder: Folder)
 	)
 end
 
--- One row per rarity, one tile per brainrot. Everything is dark until collecting works (build step 5).
+-- One row per rarity. The tiles are stand-ins until collecting works (build step 5 decides how 50 brainrots fit).
 local function indexBoard(folder: Folder)
 	local cf = facingHub(L.INDEX_BOARD.radius, L.INDEX_BOARD.deg, TOP)
 	for _, x in { -11, 11 } do
@@ -273,7 +273,7 @@ local function indexBoard(folder: Folder)
 	end
 	box(folder, "IndexBoard", Vector3.new(26, 17, 0.8), cf * CFrame.new(0, 11, 0), "#1B1D24")
 	neon(folder, "IndexTrim", Vector3.new(26.4, 0.4, 1), cf * CFrame.new(0, 19.7, 0), "#7CFF9B")
-	local columns = #Config.Species.list
+	local columns = 6
 	for r, rarity in Config.Rarities.list do
 		local rim = Color3.fromHex(rarity.color)
 		local dimmed = "#" .. Color3.new(rim.R * 0.6, rim.G * 0.6, rim.B * 0.6):ToHex()

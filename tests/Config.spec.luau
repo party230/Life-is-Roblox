@@ -2,6 +2,7 @@
 local Harness = require("./Harness")
 local describe, it, expect = Harness.describe, Harness.it, Harness.expect
 
+local Catalog = require("../src/shared/Logic/Catalog")
 local Config = require("../src/shared/Config")
 local Validate = require("../src/shared/Config/Validate")
 
@@ -83,23 +84,26 @@ describe("Config", function()
 		expect(total).to.be.near(100)
 	end)
 
-	it("has the doc's six brainrots with their types and specials", function()
-		local expected: { [string]: { string } } = {
-			toastronaut = { "Toastronaut", "Electric", "Burnt Orbit" },
-			pickelbo = { "Pickelbo", "Water", "Brine Tsunami" },
-			mushmallow = { "Mushmallow", "Nature", "Spore Bomb" },
-			lampion = { "Lampion", "Fire", "Blinding Roar" },
-			teapotamus = { "Teapotamus", "Water", "Boiling Geyser" },
-			thunderpuff = { "Thunderpuff", "Electric", "Static Storm" },
+	it("has the owner's 50 brainrots, and only the six with a model can spawn", function()
+		expect(#Config.Species.list).to.equal(50)
+		local built: { [string]: string } = {
+			tralalero_tralala = "Tralalero Tralala",
+			tung_tung_tung_sahur = "Tung Tung Tung Sahur",
+			bombardiro_crocodilo = "Bombardiro Crocodilo",
+			ballerina_cappuccina = "Ballerina Cappuccina",
+			brr_brr_patapim = "Brr Brr Patapim",
+			cappuccino_assassino = "Cappuccino Assassino",
 		}
-		expect(#Config.Species.list).to.equal(6)
-		for id, row in expected do
-			local s = Config.Species.byId[id]
-			expect(s.displayName).to.equal(row[1])
-			expect(s.element).to.equal(row[2])
-			expect(s.special).to.equal(row[3])
-			expect(s.model).to.equal(id)
+		local spawnable = 0
+		for _, s in Config.Species.list do
+			expect(Catalog.isSpawnable(s)).to.equal(built[s.id] ~= nil)
+			if built[s.id] then
+				spawnable += 1
+				expect(s.displayName).to.equal(built[s.id])
+				expect(s.model).to.equal(s.id)
+			end
 		end
+		expect(spawnable).to.equal(6)
 	end)
 
 	it("sells one +4 Pedestals pass and nothing for the removed nursery", function()
@@ -143,6 +147,12 @@ describe("Config", function()
 		it("a buy window that would put two brainrots on offer at once", function()
 			breaks(function(c)
 				c.Shop.BUY_WINDOW = 40
+			end)
+		end)
+
+		it("selling for more than an escaped one costs", function()
+			breaks(function(c)
+				c.Shop.SELL_MULT = 0.6
 			end)
 		end)
 

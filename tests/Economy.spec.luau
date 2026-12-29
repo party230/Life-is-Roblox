@@ -20,7 +20,7 @@ local function lcg(seed: number): () -> number
 end
 
 local function make(id: string, rarity: string, variant: string?): Types.Brainrot
-	return Roll.newBrainrot(id, "pickelbo", rarity :: any, (variant or "Normal") :: any, 1, 0)
+	return Roll.newBrainrot(id, "tung_tung_tung_sahur", rarity :: any, (variant or "Normal") :: any, 1, 0)
 end
 
 describe("Income", function()
@@ -104,7 +104,7 @@ describe("Roll", function()
 		for _ = 1, 4_000 do
 			seen[`{Roll.species(rng)}/{Roll.rarity(rng)}`] = true
 		end
-		for _, s in Config.Species.list do
+		for _, s in Catalog.spawnable() do
 			for _, r in { "Common", "Uncommon", "Rare", "Epic" } do
 				expect(seen[`{s.id}/{r}`]).to.equal(true)
 			end
@@ -112,7 +112,7 @@ describe("Roll", function()
 	end)
 
 	it("builds a fresh brainrot record", function()
-		local b = Roll.newBrainrot("id1", "teapotamus", "Epic", "Rainbow", 42, 1000)
+		local b = Roll.newBrainrot("id1", "bombardiro_crocodilo", "Epic", "Rainbow", 42, 1000)
 		expect(b.rarity).to.equal("Epic")
 		expect(b.variant).to.equal("Rainbow")
 		expect(b.ownerUserId).to.equal(42)
@@ -129,7 +129,7 @@ describe("ShopStock", function()
 	end)
 
 	it("brings escaped ones back at 60% with their mutation", function()
-		local l = ShopStock.listing("e1", "lampion", "Rare", "Gold", true)
+		local l = ShopStock.listing("e1", "tralalero_tralala", "Rare", "Gold", true)
 		expect(l.price).to.equal(6_000)
 		expect(l.variant).to.equal("Gold")
 		expect(l.incomePerSec).to.equal(90) -- it still earns in full

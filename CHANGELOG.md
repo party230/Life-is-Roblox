@@ -1,5 +1,20 @@
 # Changelog
 
+## v4 step 1, second round: original brainrots, selling, no more dead ends (awaiting Studio feedback)
+
+- **Brainrots:** the owner's original list of 50 is back (D43). The six that have models walk the belt: Tralalero
+  Tralala, Tung Tung Tung Sahur, Bombardiro Crocodilo, Ballerina Cappuccina, Brr Brr Patapim and Cappuccino Assassino.
+  The six stand-ins are gone. Test saves keep their brainrots, turned into originals (save v6).
+- **Selling (D42):** half the full price, mutation included.
+  - A SELL button on the brainrot card.
+  - A Storage button under Shop opens My Brainrots: storage and pedestals, pick several, sell them together.
+  - Every sale asks first, with a red line for Epic or better and for any mutation.
+  - Your last brainrot and one that's running away can't be sold.
+- **Never stuck:** with no brainrots and less than $100 you're topped up to $100. Food needs a brainrot first.
+- **Belt:** escaped brainrots join 9 studs from the others instead of 7, because the originals are longer.
+- **Names shrink to fit** their card, since the original names are long.
+- **Tests:** 165.
+
 ## v4 step 1: map, conveyor, buying, pedestals, cash, new brainrots (awaiting Studio feedback)
 
 - **Map:** a colosseum in the middle of the hub with the conveyor looping it, a portal with an alarm, two buy points,

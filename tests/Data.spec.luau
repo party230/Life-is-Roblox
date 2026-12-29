@@ -2,6 +2,7 @@
 local Harness = require("./Harness")
 local describe, it, expect = Harness.describe, Harness.it, Harness.expect
 
+local Catalog = require("../src/shared/Logic/Catalog")
 local Config = require("../src/shared/Config")
 local Migrations = require("../src/shared/Data/Migrations")
 local Template = require("../src/shared/Data/Template")
@@ -179,6 +180,36 @@ describe("Migration 4 -> 5 (the v4 game: fresh start)", function()
 		}
 		expect((Migrations.run(data, Template.CURRENT_VERSION))).to.equal(true)
 		expect((next(data.brainrots))).to.equal(nil)
+	end)
+end)
+
+describe("Migration 5 -> 6 (the original characters are back)", function()
+	it("turns each stand-in into an original and keeps everything else about it", function()
+		local data: { [string]: any } = {
+			version = 5,
+			cash = 7,
+			brainrots = {
+				a = { id = "a", speciesId = "lampion", rarity = "Secret", variant = "Dark", loyalty = 61 },
+				b = { id = "b", speciesId = "tralalero_tralala", rarity = "Rare", variant = "Gold" },
+			},
+			pedestals = { ["1"] = "a" },
+		}
+		expect((Migrations.run(data, 6))).to.equal(true)
+		expect(data.brainrots.a.speciesId).to.equal("tralalero_tralala")
+		expect(data.brainrots.a.rarity).to.equal("Secret")
+		expect(data.brainrots.a.variant).to.equal("Dark")
+		expect(data.brainrots.a.loyalty).to.equal(61)
+		expect(data.brainrots.b.speciesId).to.equal("tralalero_tralala")
+		expect(data.pedestals["1"]).to.equal("a")
+		expect(data.cash).to.equal(7)
+	end)
+
+	it("only maps to characters that have a model", function()
+		for _, id in { "toastronaut", "pickelbo", "mushmallow", "lampion", "teapotamus", "thunderpuff" } do
+			local data: { [string]: any } = { version = 5, brainrots = { a = { speciesId = id } } }
+			Migrations.run(data, 6)
+			expect(Catalog.isSpawnable(Config.Species.byId[data.brainrots.a.speciesId])).to.equal(true)
+		end
 	end)
 end)
 

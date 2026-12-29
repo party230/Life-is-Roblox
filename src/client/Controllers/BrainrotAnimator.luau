@@ -1,5 +1,5 @@
 --!strict
--- Client-side brainrot animation (cheap, no Animator assets needed): idle bob / sway / float,
+-- Client-side brainrot animation (cheap, no Animator assets needed): idle bob / sway / fly / twirl,
 -- a waddle while walking, spinning propellers, Rainbow band scrolling + trail, and the Dark mutation's slow
 -- menacing idle and red lightning (D36). Drives each model's Root.Anim Motor6D .Transform. Lightning parts are
 -- client-only and never replicate.
@@ -143,10 +143,13 @@ local function pose(e: Entry, t: number): CFrame
 	if walking and hover == 0 then
 		y += math.abs(math.sin(tt * 8)) * 0.25
 		rz = math.sin(tt * 8) * 0.12
-	elseif idle == "float" then
+	elseif idle == "fly" then
 		y += math.sin(tt * 2) * 0.35
 		rz = math.sin(tt * 1.5) * 0.1
 		rx = if walking then -0.08 else math.sin(tt * 1.1) * 0.04
+	elseif idle == "twirl" then
+		y += math.sin(tt * 2.5) * 0.12
+		ry = math.sin(tt * 0.8) * 0.6
 	elseif idle == "sway" then
 		y += math.sin(tt * 2) * 0.08
 		rz = math.sin(tt * 1.4) * 0.07

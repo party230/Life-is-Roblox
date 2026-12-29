@@ -73,6 +73,7 @@ export type PublicBrainrot = {
 	incomePerSec: number, -- effective (after loyalty)
 	isStolen: boolean,
 	slot: number?, -- pedestal slot, nil = storage
+	running: boolean, -- running away right now
 	-- owner-private (only ever in the owner's own snapshot)
 	loyalty: number,
 	timerDays: number,

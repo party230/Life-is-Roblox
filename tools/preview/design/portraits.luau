@@ -14,7 +14,7 @@ local CFrame, Vector3 = Runtime.CFrame, roblox.Vector3
 local shots = {}
 for row, mutation in { "Normal", "Gold", "Rainbow", "Dark" } do
 	for col, id in V4.ROSTER do
-		local pos = Vector3.new(col * 40, 0, row * 40)
+		local pos = Vector3.new((row * #V4.ROSTER + col) * 40, 0, 0) -- one line, so nothing stands behind another
 		local model = V4.brainrot(
 			id,
 			"Common",

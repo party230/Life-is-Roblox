@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 
 local Fusion = require(ReplicatedStorage.Packages.Fusion)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Selling = require(ReplicatedStorage.Shared.Logic.Selling)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 type Scope = Fusion.Scope<typeof(Fusion)>
@@ -33,6 +34,8 @@ export type Store = {
 	toast: V<Toast?>,
 	shopVisible: V<boolean>,
 	foodVisible: V<boolean>,
+	storageVisible: V<boolean>, -- My Brainrots
+	pendingSale: V<{ string }?>, -- ids waiting for a yes in SellConfirm
 	cardBrainrot: V<string?>, -- brainrot id shown in the brainrot card (feed / inspect), nil = closed
 	pushToast: (kind: Remotes.NotifyKind, text: string) -> (),
 }
@@ -45,6 +48,35 @@ function Store.timerNow(b: Types.PublicBrainrot, snapshotAt: number, dayLength: 
 		return b.timerDays
 	end
 	return math.max(0, b.timerDays - (os.clock() - snapshotAt) / math.max(1, dayLength))
+end
+
+function Store.byId(list: { Types.PublicBrainrot }): { [string]: Types.PublicBrainrot }
+	local out: { [string]: Types.PublicBrainrot } = {}
+	for _, b in list do
+		out[b.id] = b
+	end
+	return out
+end
+
+-- Sort order: cheapest first, the same ones side by side.
+function Store.weakerFirst(a: Types.PublicBrainrot, b: Types.PublicBrainrot): boolean
+	local pa, pb = Selling.price(a.rarity, a.variant), Selling.price(b.rarity, b.variant)
+	if pa ~= pb then
+		return pa < pb
+	elseif a.speciesId ~= b.speciesId then
+		return a.speciesId < b.speciesId
+	end
+	return a.id < b.id
+end
+
+-- Opens "are you sure?" for these, or says why they can't be sold.
+function Store.askToSell(store: Store, ids: { string })
+	local total, why = Selling.check(Store.byId(Fusion.peek(store.brainrots)) :: any, ids)
+	if total then
+		store.pendingSale:set(ids)
+	else
+		store.pushToast("warn", why or "That can't be sold.")
+	end
 end
 
 local TOAST_SECONDS = 3.5
@@ -70,6 +102,8 @@ function Store.new(scope: Scope): Store
 		toast = scope:Value(nil :: Toast?) :: any,
 		shopVisible = scope:Value(false) :: any,
 		foodVisible = scope:Value(false) :: any,
+		storageVisible = scope:Value(false) :: any,
+		pendingSale = scope:Value(nil :: { string }?) :: any,
 		cardBrainrot = scope:Value(nil :: string?) :: any,
 		pushToast = function() end,
 	}
@@ -90,6 +124,11 @@ function Store.new(scope: Scope): Store
 			store.placedCount:set(placed)
 			store.storageCount:set(snap.storageCount)
 			store.brainrots:set(snap.brainrots)
+			-- a question about one that has since run off closes for good
+			local pending = Fusion.peek(store.pendingSale)
+			if pending and not Selling.check(Store.byId(snap.brainrots) :: any, pending) then
+				store.pendingSale:set(nil)
+			end
 			store.food:set(snap.food)
 			store.collarSlots:set(snap.collarSlots)
 			store.dayLength:set(snap.dayLength)

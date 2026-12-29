@@ -1,7 +1,7 @@
 --!strict
 -- Brainrot card (owner view): opened from the "Feed" prompt on your own brainrots. Shows the loyalty bar (with its
 -- income multiplier), the runaway timer as one long bar (green -> yellow at 25% -> red at 10%), and feeding: pick a
--- food you own, feed xN, preview the gains. Plus the Bond Collar toggle (pass).
+-- food you own, feed xN, preview the gains. Plus selling it, and the Bond Collar toggle (pass).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -11,6 +11,7 @@ local Fusion = require(ReplicatedStorage.Packages.Fusion)
 local Loyalty = require(ReplicatedStorage.Shared.Logic.Loyalty)
 local OwnerStatus = require(ReplicatedStorage.Shared.World.OwnerStatus)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Selling = require(ReplicatedStorage.Shared.Logic.Selling)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 local Button = require(script.Parent.Button)
@@ -335,7 +336,25 @@ local function BrainrotCard(scope: Scope, store: Store.Store): Instance
 							}),
 						},
 					}),
-					-- actions
+					-- actions: SELL is on the far side from FEED
+					Button(scope, {
+						size = Vector2.new(218, 62),
+						position = UDim2.fromOffset(WIDTH - 248, HEIGHT - 86),
+						color = Theme.orange,
+						text = scope:Computed(function(use)
+							local b = use(selected)
+							return if b
+								then `SELL {Format.price(Selling.price(b.rarity, b.variant))}`
+								else "SELL"
+						end),
+						textSize = 26,
+						onClick = function()
+							local b = Fusion.peek(selected)
+							if b then
+								Store.askToSell(store, { b.id })
+							end
+						end,
+					}),
 					Button(scope, {
 						size = Vector2.new(300, 62),
 						position = UDim2.fromOffset(30, HEIGHT - 86),
@@ -358,7 +377,7 @@ local function BrainrotCard(scope: Scope, store: Store.Store): Instance
 					}),
 					Button(scope, {
 						size = Vector2.new(150, 62),
-						position = UDim2.fromOffset(WIDTH - 180, HEIGHT - 86),
+						position = UDim2.fromOffset(346, HEIGHT - 86),
 						color = Theme.purple,
 						text = scope:Computed(function(use)
 							local b = use(selected)

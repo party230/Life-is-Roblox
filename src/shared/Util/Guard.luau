@@ -55,6 +55,23 @@ function Guard.literal(...: string): Check
 	end
 end
 
+-- An array of 1 to `max` values that each pass `check` (no gaps, no other keys).
+function Guard.list(check: Check, max: number): Check
+	return function(value)
+		if type(value) ~= "table" then
+			return false
+		end
+		local n = 0
+		for key, item in value do
+			n += 1
+			if n > max or type(key) ~= "number" or not check(item) then
+				return false
+			end
+		end
+		return n > 0 and n == #value
+	end
+end
+
 function Guard.optional(check: Check): Check
 	return function(value)
 		return value == nil or check(value)

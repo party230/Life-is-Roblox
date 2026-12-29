@@ -22,6 +22,16 @@ local TIMER_MIN_DAYS_V4 = 2
 local ADULT_GROWTH_V4 = 140
 local START_CASH_V5 = 100
 
+-- The six characters that were in the game only at save v5, and who takes over their brainrots (D43).
+local SPECIES_RENAMES_V6: { [string]: string } = {
+	toastronaut = "brr_brr_patapim",
+	pickelbo = "tung_tung_tung_sahur",
+	mushmallow = "ballerina_cappuccina",
+	lampion = "tralalero_tralala",
+	teapotamus = "bombardiro_crocodilo",
+	thunderpuff = "cappuccino_assassino",
+}
+
 local VARIANT_RENAMES_V3: { [string]: string } = {
 	Gold = "Normal",
 	Diamond = "Normal",
@@ -84,6 +94,12 @@ Migrations.steps = {
 		data.activeBoosts = {}
 		for key in data.stats or {} do
 			data.stats[key] = 0
+		end
+	end,
+	-- 5 -> 6 (D43): the original characters are back. Brainrots keep their rarity, mutation and income.
+	function(data: { [string]: any })
+		for _, b in data.brainrots or {} do
+			b.speciesId = SPECIES_RENAMES_V6[b.speciesId] or b.speciesId
 		end
 	end,
 } :: { Step }

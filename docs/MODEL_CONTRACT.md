@@ -28,8 +28,8 @@ never breaks a save or the belt.
 - **Optional Motor6Ds named `Spinner`** (propellers, wheels). The client spins them.
 - **Per-part attributes**: `Role` (`skin`, `eye`, `pupil`, `detail`, `glow`) drives the variant recolour,
   and `BaseColor` stores the Normal colour so variants can be re-applied.
-- **Model attributes**: `Hover` (studs above the ground, for flyers), `Idle` (`bob`, `sway`,
-  `float`).
+- **Model attributes**: `Hover` (studs above the ground, for flyers), `Idle` (`bob`, `sway`, `fly`,
+  `twirl`).
 
 `tests/Models.spec.luau` checks all of this for every model key in Config, plus `Kit.adopt` on a plain
 model.

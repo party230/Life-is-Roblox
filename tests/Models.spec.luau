@@ -122,7 +122,7 @@ describe("Character models", function()
 end)
 
 describe("Mutation looks (D36, D41)", function()
-	local build = require("../src/shared/World/Models/Characters/toastronaut") :: any
+	local build = require("../src/shared/World/Models/Characters/brr_brr_patapim") :: any
 
 	it("Rainbow splits the body into every band, top band first", function()
 		local model = build() :: Model

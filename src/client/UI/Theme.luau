@@ -15,6 +15,7 @@ local Theme = {
 	yellow = Color3.fromHex("#FFD23F"),
 	green = Color3.fromHex("#3DDC84"),
 	moneyGreen = Color3.fromHex("#2BB673"),
+	moneyDark = Color3.fromHex("#1F9A5F"), -- what selling pays
 	blue = Color3.fromHex("#4DA3FF"),
 	pink = Color3.fromHex("#FF5C8A"),
 	purple = Color3.fromHex("#8B5CF6"),
@@ -29,6 +30,13 @@ local Theme = {
 
 	display = Font.fromEnum(Enum.Font.FredokaOne),
 	body = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.Bold),
+
+	-- Mutation names on light panels (the ones over their heads use Config/Variants nameColor)
+	variantText = {
+		Gold = Color3.fromHex("#B87A00"),
+		Rainbow = Color3.fromHex("#8B5CF6"),
+		Dark = Color3.fromHex("#B3122E"),
+	} :: { [string]: Color3 },
 
 	-- Cycle bar segment colours
 	cycleColors = {

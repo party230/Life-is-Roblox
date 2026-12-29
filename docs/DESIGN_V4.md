@@ -23,8 +23,8 @@ defaults here. Step 1 is built (D41; test it with `docs/checklists/step-1.md`). 
 | `design-base.png`, `design-base-owner-view.png` | 16 pedestals (10 open), steal pad, loyalty bars only the owner sees |
 | `design-steal.png`, `design-shutter.png` | a steal in progress; a locked base |
 | `design-index.png`, `design-champion-statue.png` | the Index board; the weekly #1 statue |
-| `design-roster.png`, `design-mutations.png` | the six new brainrots; Gold, Rainbow and Dark |
-| `ui-sell-*.png` | selling, proposed after step 1 (D42, not built) |
+| `design-roster.png`, `design-mutations.png` | the six stand-in brainrots, since replaced by the originals (D43); Gold, Rainbow and Dark |
+| `ui-sell-*.png` | selling (D42): **built** |
 | other `ui-*.png` | 13 phone screens: battle, crowd, challenge, forced, feed, food, steal, scanner, trade, index, rebirth, ladder, shop |
 
 Rebuild them with `bash tools/preview/design/v4render.sh` and `node tools/mockups/v4/render.mjs`.
@@ -80,8 +80,8 @@ round walls, no income while running, catching your own runaway by touch or bonk
 ## Questions for the owner
 
 1. **World:** keep the meadow as drawn, or build the Haunted Mall in this same blocky style?
-2. **Roster:** the six new originals, or the current six meme brainrots? The originals are safer: the memes belong to
-   other people (see `LEGAL_REVIEW.md`).
+2. **Roster:** answered, the owner's original list stays (D43). Those characters belong to other people, so
+   `LEGAL_REVIEW.md` has to be worked through before publishing.
 3. **Timing:** escapes and run-backs at dawn (as drawn), or the moment night starts?
 4. **Removals:** is it right to delete the nursery, eggs and growth?
 5. **Roblox rules:** Roblox bans gambling with items of value. A battle where the winner takes the loser's brainrot,
@@ -94,7 +94,7 @@ round walls, no income while running, catching your own runaway by touch or bonk
 
 ## Build order (doc §16)
 
-1. Map, conveyor, buying, pedestals, cash, the new roster and mutations: **built**
+1. Map, conveyor, buying, pedestals, cash, selling, the brainrots and mutations: **built**
 2. Loyalty, food shop, escapes
 3. Stealing, bonk, shutters, scanner
 4. Battles, types, specials, colosseum, spectating

@@ -15,7 +15,7 @@ local WeightedRandom = require(ReplicatedStorage.Shared.Util.WeightedRandom)
 
 local Button = require(script.Parent.Button)
 local Pill = require(script.Parent.Pill)
-local Preview = require(script.Parent.Preview)
+local Portrait = require(script.Parent.Portrait)
 local RarityChip = require(script.Parent.RarityChip)
 local Store = require(script.Parent.Parent.Store)
 local Text = require(script.Parent.Text)
@@ -59,7 +59,6 @@ end
 
 local function Card(scope: Scope, store: Store.Store, listing: Types.PublicListing, shown: any): Instance
 	local species = Config.Species.byId[listing.speciesId]
-	local rc = Theme.rarity(listing.rarity)
 	local note, noteColor = noteFor(listing)
 	local full = scope:Computed(function(use)
 		return use(store.placedCount) >= use(store.slotsUnlocked)
@@ -93,22 +92,20 @@ local function Card(scope: Scope, store: Store.Store, listing: Types.PublicListi
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		}),
 		-- stage
-		scope:New("Frame")({
-			BackgroundColor3 = Theme.lighten(
-				if Theme.isRainbowRim(listing.rarity) then Theme.purple else rc,
-				0.7
-			),
-			Position = UDim2.fromOffset(10, 10),
-			Size = UDim2.fromOffset(162, 132),
-			[Fusion.Children] = {
-				scope:New("UICorner")({ CornerRadius = UDim.new(0, 14) }),
-				Preview(scope, listing.speciesId, listing.rarity, listing.variant, Vector2.new(162, 132)),
-			},
+		Portrait(scope, {
+			speciesId = listing.speciesId,
+			rarity = listing.rarity,
+			variant = listing.variant,
+			size = Vector2.new(162, 132),
+			position = UDim2.fromOffset(10, 10),
+			radius = 14,
 		}),
 		RarityChip(scope, listing.rarity, 13, UDim2.fromOffset(12, 14)),
 		Text(scope, {
 			text = species.displayName,
 			size = 24,
+			fit = true,
+			width = CARD.X - 10,
 			color = Theme.ink,
 			outline = false,
 			position = UDim2.fromOffset(91, 160),

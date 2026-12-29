@@ -137,23 +137,29 @@ function BrainrotService.give(player: Player, brainrot: Types.Brainrot): Slots.P
 	return placed
 end
 
--- Removes a brainrot from the player's save entirely (it ran off to the belt, or ran home) and lets the best one in
--- storage have its pedestal. Returns the record.
-function BrainrotService.take(player: Player, id: string): Types.Brainrot?
+-- Removes brainrots from the player's save entirely (sold, ran off to the belt, or ran home), then lets the best ones in
+-- storage have their pedestals. Returns the records of those that were there.
+function BrainrotService.take(player: Player, ids: { string }): { Types.Brainrot }
 	local data = DataService.get(player)
-	local b = data and data.brainrots[id]
-	if not data or not b then
-		return nil
+	local taken: { Types.Brainrot } = {}
+	if not data then
+		return taken
 	end
-	data.brainrots[id] = nil
-	for key, pid in data.pedestals do
-		if pid == id then
+	for _, id in ids do
+		local b = data.brainrots[id]
+		if b then
+			table.insert(taken, b)
+			data.brainrots[id] = nil
+			away[id] = nil
+		end
+	end
+	for key, id in data.pedestals do
+		if not data.brainrots[id] then
 			data.pedestals[key] = nil
 		end
 	end
-	away[id] = nil
 	BrainrotService.refresh(player)
-	return b
+	return taken
 end
 
 function BrainrotService.init() end

@@ -1,6 +1,6 @@
 --!strict
 -- Always-visible HUD (approved HUD-1/2/3): cash + income/s, the cycle timer with its phase bar,
--- side buttons (max 6), and a single alert toast under the timer.
+-- side buttons (max 6: Shop and Storage left, three top right, BONK), and a single alert toast under the timer.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -190,7 +190,7 @@ function Hud.CycleTimer(scope: Scope, store: Store.Store): Instance
 	})
 end
 
--- HUD buttons (approved HUD-2): Shop (left), Trade, Store and Menu (top-right), and a big BONK button at night.
+-- HUD buttons (approved HUD-2 and ui-sell-storage): Shop and Storage (left), Trade, Store and Menu (top-right), and a big BONK button at night.
 -- Screens that don't exist yet say so.
 function Hud.Buttons(scope: Scope, store: Store.Store): Instance
 	local isNight = scope:Computed(function(use)
@@ -232,6 +232,44 @@ function Hud.Buttons(scope: Scope, store: Store.Store): Instance
 				onClick = function()
 					store.shopVisible:set(not Fusion.peek(store.shopVisible))
 				end,
+			}),
+			Button(scope, {
+				size = Vector2.new(84, 84),
+				position = UDim2.fromOffset(22, 296),
+				color = Theme.orange,
+				icon = "📦",
+				caption = "Storage",
+				onClick = function()
+					store.storageVisible:set(not Fusion.peek(store.storageVisible))
+				end,
+				children = {
+					Pill(scope, { -- how many are in storage
+						size = UDim2.fromOffset(0, 26),
+						automaticSize = Enum.AutomaticSize.X,
+						anchor = Vector2.new(1, 0),
+						position = UDim2.new(1, 14, 0, -12),
+						color = Theme.red,
+						strokeThickness = 3,
+						zIndex = 4,
+						visible = scope:Computed(function(use)
+							return use(store.storageCount) > 0
+						end),
+						children = {
+							scope:New("UIPadding")({
+								PaddingLeft = UDim.new(0, 9),
+								PaddingRight = UDim.new(0, 9),
+							}),
+							Text(scope, {
+								text = scope:Computed(function(use)
+									return tostring(use(store.storageCount))
+								end),
+								size = 18,
+								position = UDim2.fromScale(0, 0.5),
+								anchor = Vector2.new(0, 0.5),
+							}),
+						},
+					}),
+				},
 			}),
 			-- top-right (slot 1 is the rightmost)
 			top(3, Theme.blue, "⇄", "Trade", soon("Trading is")),

@@ -13,6 +13,7 @@ local Belt = load("src/shared/Logic/Belt.luau")
 local BeltTrack = load("src/shared/World/BeltTrack.luau")
 local Brainrot = load("src/shared/World/Brainrot.luau")
 local Builder = load("src/server/World/Builder.luau")
+local Catalog = load("src/shared/Logic/Catalog.luau")
 local Config = load("src/shared/Config/init.luau")
 local Format = load("src/shared/Util/Format.luau")
 local Ghosts = load("src/server/World/Ghosts.luau")
@@ -37,18 +38,18 @@ end
 -- The belt, full: twelve brainrots a spawn apart, one of them escaped from a base
 for i, item in
 	{
-		{ "thunderpuff", "Epic", "Dark" },
-		{ "pickelbo", "Common", "Normal" },
-		{ "toastronaut", "Uncommon", "Normal" },
-		{ "mushmallow", "Common", "Gold" },
-		{ "lampion", "Rare", "Normal", true },
-		{ "teapotamus", "Common", "Normal" },
-		{ "toastronaut", "Epic", "Normal" },
-		{ "pickelbo", "Uncommon", "Rainbow" },
-		{ "teapotamus", "Common", "Normal" },
-		{ "mushmallow", "Uncommon", "Normal" },
-		{ "lampion", "Common", "Normal" },
-		{ "thunderpuff", "Rare", "Normal" },
+		{ "cappuccino_assassino", "Epic", "Dark" },
+		{ "tung_tung_tung_sahur", "Common", "Normal" },
+		{ "brr_brr_patapim", "Uncommon", "Normal" },
+		{ "ballerina_cappuccina", "Common", "Gold" },
+		{ "tralalero_tralala", "Rare", "Normal", true },
+		{ "bombardiro_crocodilo", "Common", "Normal" },
+		{ "brr_brr_patapim", "Epic", "Normal" },
+		{ "tung_tung_tung_sahur", "Uncommon", "Rainbow" },
+		{ "bombardiro_crocodilo", "Common", "Normal" },
+		{ "ballerina_cappuccina", "Uncommon", "Normal" },
+		{ "tralalero_tralala", "Common", "Normal" },
+		{ "cappuccino_assassino", "Rare", "Normal" },
 	}
 do
 	local id, rarity, variant, escaped = item[1], item[2], item[3], item[4] == true
@@ -63,7 +64,7 @@ end
 -- The rare-spawn alarm, going off
 hub.announceLabels[1].Text = "DARK SPAWNED!"
 hub.announceLabels[1].TextColor3 = Color3.fromHex(Config.Variants.byId.Dark.nameColor)
-hub.announceLabels[2].Text = "Epic Thunderpuff is on the belt"
+hub.announceLabels[2].Text = "Epic Cappuccino Assassino is on the belt"
 hub.announceGui.Enabled = true
 for _, alarm in hub.alarms do
 	alarm.Color = Color3.fromHex(Hub.ALARM_ON)
@@ -91,31 +92,32 @@ local function fill(index, sign, open, cash, entries)
 end
 
 fill(1, "Your Base", Config.Game.START_SLOTS, 84200, {
-	[1] = { "toastronaut", "Epic", "Normal", 0.92, 0.9 },
-	[2] = { "pickelbo", "Common", "Gold", 0.7, 0.62 },
-	[3] = { "mushmallow", "Rare", "Normal", 0.35, 0.2 },
-	[4] = { "lampion", "Legendary", "Normal", 0.6, 0.45 },
-	[5] = { "teapotamus", "Uncommon", "Normal", 0.12, 0.08 },
-	[6] = { "thunderpuff", "Mythic", "Dark", 0.83, 0.75 },
-	[7] = { "pickelbo", "Uncommon", "Normal", 0.4, 0.33 },
-	[8] = { "toastronaut", "Rare", "Rainbow", 1, 1 },
-	[10] = { "mushmallow", "Common", "Normal", 0.62, 0.7 },
+	[1] = { "brr_brr_patapim", "Epic", "Normal", 0.92, 0.9 },
+	[2] = { "tung_tung_tung_sahur", "Common", "Gold", 0.7, 0.62 },
+	[3] = { "ballerina_cappuccina", "Rare", "Normal", 0.35, 0.2 },
+	[4] = { "tralalero_tralala", "Legendary", "Normal", 0.6, 0.45 },
+	[5] = { "bombardiro_crocodilo", "Uncommon", "Normal", 0.12, 0.08 },
+	[6] = { "cappuccino_assassino", "Mythic", "Dark", 0.83, 0.75 },
+	[7] = { "tung_tung_tung_sahur", "Uncommon", "Normal", 0.4, 0.33 },
+	[8] = { "brr_brr_patapim", "Rare", "Rainbow", 1, 1 },
+	[10] = { "ballerina_cappuccina", "Common", "Normal", 0.62, 0.7 },
 })
 -- the +4 pedestals pass, and mutations next to each other
 fill(2, "Neighbour's Base", Config.Game.START_SLOTS + Config.Products.EXTRA_PEDESTALS, 402000, {
-	[1] = { "lampion", "Mythic", "Gold" },
-	[2] = { "toastronaut", "Legendary", "Normal" },
-	[3] = { "thunderpuff", "Epic", "Normal" },
-	[4] = { "pickelbo", "Rare", "Rainbow" },
-	[11] = { "teapotamus", "Secret", "Normal" },
-	[13] = { "mushmallow", "Uncommon", "Dark" },
+	[1] = { "tralalero_tralala", "Mythic", "Gold" },
+	[2] = { "brr_brr_patapim", "Legendary", "Normal" },
+	[3] = { "cappuccino_assassino", "Epic", "Normal" },
+	[4] = { "tung_tung_tung_sahur", "Rare", "Rainbow" },
+	[11] = { "bombardiro_crocodilo", "Secret", "Normal" },
+	[13] = { "ballerina_cappuccina", "Uncommon", "Dark" },
 })
+local roster = Catalog.spawnable()
 for i = 3, Config.Game.PLOT_COUNT do
 	if i % 3 ~= 0 then
 		fill(i, "Brainrotter's Base", Config.Game.START_SLOTS, 0, {
-			[1] = { Config.Species.list[i % 6 + 1].id, "Uncommon", "Normal" },
-			[2] = { Config.Species.list[(i + 2) % 6 + 1].id, "Common", "Normal" },
-			[5] = { Config.Species.list[(i + 4) % 6 + 1].id, "Rare", "Gold" },
+			[1] = { roster[i % #roster + 1].id, "Uncommon", "Normal" },
+			[2] = { roster[(i + 2) % #roster + 1].id, "Common", "Normal" },
+			[5] = { roster[(i + 4) % #roster + 1].id, "Rare", "Gold" },
 		})
 	end
 end

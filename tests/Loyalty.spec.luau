@@ -12,7 +12,7 @@ local C = Config.Loyalty
 local food = Config.Food.byId
 
 local function fresh()
-	return Roll.newBrainrot("id1", "lampion", "Rare", "Normal", 42, 1000)
+	return Roll.newBrainrot("id1", "tralalero_tralala", "Rare", "Normal", 42, 1000)
 end
 
 describe("Runaway timer", function()

@@ -7,8 +7,8 @@ local Config = require("../src/shared/Config")
 
 describe("Catalog", function()
 	it("resolves enabled characters to themselves", function()
-		local def = Catalog.resolve("lampion")
-		expect(def.id).to.equal("lampion")
+		local def = Catalog.resolve("tralalero_tralala")
+		expect(def.id).to.equal("tralalero_tralala")
 		expect(Catalog.isPlaceholder(def)).to.equal(false)
 	end)
 
@@ -17,7 +17,7 @@ describe("Catalog", function()
 	end)
 
 	it("never spawns disabled or unbuilt characters", function()
-		local def = table.clone(Config.Species.byId.pickelbo) :: any
+		local def = table.clone(Config.Species.byId.tung_tung_tung_sahur) :: any
 		expect(Catalog.isSpawnable(def)).to.equal(true)
 		def.disabled = true
 		expect(Catalog.isSpawnable(def)).to.equal(false)
@@ -31,8 +31,8 @@ describe("Catalog", function()
 	end)
 
 	it("names a brainrot with its mutation", function()
-		expect(Catalog.fullName("thunderpuff", "Dark")).to.equal("Dark Thunderpuff")
-		expect(Catalog.fullName("thunderpuff", "Normal")).to.equal("Thunderpuff")
+		expect(Catalog.fullName("cappuccino_assassino", "Dark")).to.equal("Dark Cappuccino Assassino")
+		expect(Catalog.fullName("cappuccino_assassino", "Normal")).to.equal("Cappuccino Assassino")
 	end)
 end)
 

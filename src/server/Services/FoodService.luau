@@ -37,6 +37,11 @@ function FoodService.buy(player: Player, foodId: string, quantity: number): bool
 	if not price or not FoodShop.isValidCashQuantity(quantity) then
 		return false -- Robux-only food, or a quantity the shop doesn't sell
 	end
+	if next(data.brainrots) == nil then
+		-- also keeps the top-up in EconomyService from being turned into free food
+		Remotes.Notify:fireClient(player, "warn", "Get a brainrot first, then buy it some food!")
+		return false
+	end
 	if not nearShop(player) then
 		Remotes.Notify:fireClient(player, "warn", "Visit the Food Shop in the hub to buy food.")
 		return false

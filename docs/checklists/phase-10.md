@@ -3,8 +3,9 @@
 Items get added here as they come up in earlier phases.
 
 ## Legal / IP
-- [ ] Legal review of the six characters in LEGAL_REVIEW.md before publishing: name and look collisions.
-      Disable (Config/Species `DISABLED`) or rename anything not cleared.
+- [ ] Legal review of every character in LEGAL_REVIEW.md (all 50) before publishing: trademark/copyright
+      status and store-name collisions. Disable (Config/Species `DISABLED`) or rename anything not cleared.
+      Tung Tung Tung Sahur flagged by the owner as under active dispute.
 - [ ] Confirm no real-world brand marks or insignia on any model or texture.
 - [ ] Experience Guidelines / maturity questionnaire filled in honestly (mild cartoon bonking, no gore).
 

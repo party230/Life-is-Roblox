@@ -11,6 +11,7 @@ local serde = require("@lune/serde")
 
 Server.start()
 local Config = Server.load("src/shared/Config/init.luau")
+local Catalog = Server.load("src/shared/Logic/Catalog.luau")
 local DataService = Server.load("src/server/Services/DataService.luau")
 local ShopService = Server.load("src/server/Services/ShopService.luau")
 
@@ -52,10 +53,16 @@ local function dump(inst)
 		node.text = inst.Text
 		node.textColor = rgb(inst.TextColor3)
 		node.textSize = inst.TextSize
+		if prop(inst, "TextScaled", false) then
+			node.fit = inst:FindFirstChildOfClass("UITextSizeConstraint").MaxTextSize
+		end
 		node.align = prop(inst, "TextXAlignment", roblox.Enum.TextXAlignment.Center).Name
 		node.font = if string.find(tostring(prop(inst, "FontFace", "")), "Nunito", 1, true)
 			then "Nunito"
 			else "Fredoka"
+	elseif inst:IsA("ScrollingFrame") then
+		node.canvas = inst.CanvasSize.Y.Offset
+		node.bar = { width = inst.ScrollBarThickness, color = rgb(inst.ScrollBarImageColor3) }
 	elseif inst:IsA("ViewportFrame") then
 		local model = inst:FindFirstChildOfClass("Model")
 		node.brainrot = {
@@ -98,14 +105,16 @@ end
 
 Server.advance(50)
 local ann = join(12_400)
-for i, species in { "mushmallow", "lampion", "teapotamus", "thunderpuff" } do
+for i, species in
+	{ "ballerina_cappuccina", "tralalero_tralala", "bombardiro_crocodilo", "cappuccino_assassino" }
+do
 	World.own(ann, species, if i % 2 == 0 then "Rare" else "Uncommon", if i == 3 then "Gold" else "Normal")
 end
 -- one of each kind of card, a runaway among them
-local escaped = World.own(ann, "pickelbo", "Rare", "Normal")
+local escaped = World.own(ann, "tung_tung_tung_sahur", "Rare", "Normal")
 local Belt = Server.load("src/shared/Logic/Belt.luau")
 local back = Belt.distAt(Config.Layout.BUY_POINTS[1]) - 9 * Belt.speed() -- 3 s short of the sign when the picture is taken
-Server.load("src/server/Services/BrainrotService.luau").take(ann, escaped.id)
+Server.load("src/server/Services/BrainrotService.luau").take(ann, { escaped.id })
 ShopService.addEscaped(escaped, back)
 Server.advance(5)
 ann.client.press("Shop")
@@ -118,7 +127,7 @@ Server.leave(ann)
 Client.studio = true
 local bob = join(12_400)
 Client.studio = false
-World.own(bob, "lampion", "Epic", "Rainbow")
+World.own(bob, "tralalero_tralala", "Epic", "Rainbow")
 Server.advance(1.2)
 Server.send(bob, "DevAction", "RareSpawn")
 Server.advance(0.5)
@@ -130,7 +139,7 @@ Server.send(bob, "DevSetPhase", "Day")
 Server.leave(bob)
 
 local cat = join(250_000)
-local b = World.own(cat, "teapotamus", "Rare", "Gold")
+local b = World.own(cat, "bombardiro_crocodilo", "Rare", "Gold")
 local data = DataService.get(cat)
 data.food[Config.Food.list[2].id] = 6
 b.loyalty = 62
@@ -145,5 +154,41 @@ cat.client.openPrompt(World.hub.foodCounter:FindFirstChildOfClass("ProximityProm
 Server.advance(0.5)
 snap("ui-food-shop", "world-hub-day.png", cat)
 Server.leave(cat)
+
+-- storage: the same pile as in the approved mockup, picked the same way, then the question
+local dan = join(12_400)
+local pile = {
+	{ "tung_tung_tung_sahur", "Common" },
+	{ "cappuccino_assassino", "Common" },
+	{ "ballerina_cappuccina", "Common" },
+	{ "tralalero_tralala", "Common" },
+	{ "brr_brr_patapim", "Common" },
+	{ "tung_tung_tung_sahur", "Common", "Gold" },
+	{ "tralalero_tralala", "Common", "Rainbow" },
+	{ "brr_brr_patapim", "Uncommon" },
+	{ "ballerina_cappuccina", "Uncommon" },
+	{ "bombardiro_crocodilo", "Uncommon" },
+	{ "cappuccino_assassino", "Uncommon" },
+	{ "bombardiro_crocodilo", "Uncommon", "Gold" },
+	{ "tung_tung_tung_sahur", "Rare" },
+	{ "tralalero_tralala", "Rare" },
+	{ "bombardiro_crocodilo", "Rare" },
+	{ "cappuccino_assassino", "Common", "Dark" },
+}
+for i = 1, 10 do
+	World.own(dan, Catalog.spawnable()[i % 6 + 1].id, if i > 8 then "Legendary" else "Epic", "Normal")
+end
+for _, b in pile do
+	World.own(dan, b[1], b[2], b[3] or "Normal")
+end
+Server.advance(1.2)
+dan.client.press("Storage")
+dan.client.press("+ Plain Commons")
+dan.client.pressCard("Tung Tung Tung Sahur", "$50") -- unpick one, and take a Rainbow instead
+dan.client.pressCard("Tralalero Tralala", "Rainbow")
+snap("ui-storage", "world-pedestals-day.png", dan)
+dan.client.press("SELL 5 for $400")
+snap("ui-sell-confirm", "world-pedestals-day.png", dan)
+Server.leave(dan)
 
 print(serde.encode("json", scenes))

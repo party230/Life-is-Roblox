@@ -139,7 +139,7 @@ end
 
 local function arrived(run: Run)
 	finish(run)
-	local record = BrainrotService.take(run.owner, run.id)
+	local record = BrainrotService.take(run.owner, { run.id })[1]
 	if not record then
 		return
 	end

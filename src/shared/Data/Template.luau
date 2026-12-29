@@ -5,7 +5,7 @@
 local Config = require("../Config")
 local Types = require("../Types")
 
-local CURRENT_VERSION = 5
+local CURRENT_VERSION = 6
 
 local function create(): Types.PlayerData
 	return {

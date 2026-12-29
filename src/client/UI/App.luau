@@ -15,7 +15,9 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Hud = require(script.Parent.Components.Hud)
 local BrainrotCard = require(script.Parent.Components.BrainrotCard)
 local FoodPanel = require(script.Parent.Components.FoodPanel)
+local SellConfirm = require(script.Parent.Components.SellConfirm)
 local ShopPanel = require(script.Parent.Components.ShopPanel)
+local StoragePanel = require(script.Parent.Components.StoragePanel)
 local Store = require(script.Parent.Store)
 local Theme = require(script.Parent.Theme)
 
@@ -23,7 +25,7 @@ type Scope = Fusion.Scope<typeof(Fusion)>
 
 local App = {}
 
--- Studio-only test buttons down the left side, clear of the hotbar and BONK (N = day/night). The server ignores them on live servers.
+-- Studio-only test buttons down the left side under Storage (N = day/night). The server ignores them on live servers.
 local function DevBar(scope: Scope, store: Store.Store): Instance
 	local function toggleDay()
 		Remotes.DevSetPhase:fire(if Fusion.peek(store.phase) == "Night" then "Day" else "Night")
@@ -68,7 +70,7 @@ local function DevBar(scope: Scope, store: Store.Store): Instance
 	return scope:New("Frame")({
 		Name = "DevBar",
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(22, 296),
+		Position = UDim2.fromOffset(22, 420),
 		Size = UDim2.fromOffset(176, #buttons * 40),
 		[Fusion.Children] = buttons,
 	})
@@ -121,7 +123,9 @@ function App.mount(): Store.Store
 					Hud.Toast(scope, store),
 					ShopPanel(scope, store),
 					FoodPanel(scope, store),
+					StoragePanel(scope, store),
 					BrainrotCard(scope, store),
+					SellConfirm(scope, store),
 					if RunService:IsStudio() then DevBar(scope, store) else nil :: any,
 				},
 			}),
@@ -134,6 +138,7 @@ function App.mount(): Store.Store
 		ProximityPromptService.PromptTriggered:Connect(function(prompt)
 			if prompt:GetAttribute("Opens") == "Food" then
 				store.shopVisible:set(false)
+				store.storageVisible:set(false)
 				store.foodVisible:set(true)
 			end
 		end)
