@@ -1,8 +1,7 @@
 --!strict
 -- Mushmallow (Nature, "Spore Bomb"): a soft marshmallow with toasted edges under a big spotted mushroom cap.
--- DESIGN PROPOSAL (see toastronaut.luau).
 
-local Kit = require("../../../../src/shared/World/Models/Kit")
+local Kit = require("../Kit")
 
 local MALLOW = "#FFF4EC"
 local MALLOW_SHADE = "#FFDCE4"
@@ -25,21 +24,20 @@ return function(): Model
 	k:post("Gills", 0.24, 3.9, V(0, 2.98, 0), MALLOW_SHADE)
 	k:post("CapEdge", 0.5, 4.7, V(0, 3.28, 0), CAP_DARK)
 	k:blob("Cap", V(4.6, 3.3, 4.6), V(0, 3.45, 0), CAP)
-	for i, s in
-		{
-			{ V(0, 4.72, -1.15), 1.15 },
-			{ V(-1.45, 4.3, -0.75), 0.95 },
-			{ V(1.5, 4.25, -0.6), 1.0 },
-			{ V(0.95, 4.55, 0.95), 1.05 },
-			{ V(-0.95, 4.6, 0.9), 0.95 },
-			{ V(0.85, 3.85, -1.85), 0.7 },
-			{ V(-0.75, 3.8, -1.95), 0.62 },
-			{ V(-2.05, 3.7, 0.4), 0.7 },
-			{ V(2.05, 3.7, 0.45), 0.72 },
-		}
-	do
-		local d = s[2] :: number
-		k:blob(`Spot{i}`, V(d, d * 0.62, d), s[1] :: Vector3, "#FFFFFF")
+	local spots: { { any } } = {
+		{ V(0, 4.72, -1.15), 1.15 },
+		{ V(-1.45, 4.3, -0.75), 0.95 },
+		{ V(1.5, 4.25, -0.6), 1.0 },
+		{ V(0.95, 4.55, 0.95), 1.05 },
+		{ V(-0.95, 4.6, 0.9), 0.95 },
+		{ V(0.85, 3.85, -1.85), 0.7 },
+		{ V(-0.75, 3.8, -1.95), 0.62 },
+		{ V(-2.05, 3.7, 0.4), 0.7 },
+		{ V(2.05, 3.7, 0.45), 0.72 },
+	}
+	for i, s in spots do
+		local d = s[2]
+		k:blob(`Spot{i}`, V(d, d * 0.62, d), s[1], "#FFFFFF")
 	end
 	k:post("Stem", 0.45, 0.2, V(0, 5.2, 0), LEAF)
 	k:blob("LeafL", V(0.9, 0.2, 0.46), V(-0.42, 5.5, 0), LEAF, V(0, 0, -28))

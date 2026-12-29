@@ -65,18 +65,17 @@ function Hud.CashPills(scope: Scope, store: Store.Store): Instance
 	})
 end
 
-local PHASES = { "Day", "Dusk", "Night", "DawnVote" }
+local PHASES = { "Day", "Night" }
 
 function Hud.CycleTimer(scope: Scope, store: Store.Store): Instance
 	local g = Config.Game
-	local lengths = { Day = g.DAY_LENGTH, Dusk = g.DUSK, Night = g.NIGHT_LENGTH, DawnVote = g.DAWN_VOTE }
-	local total = g.DAY_LENGTH + g.DUSK + g.NIGHT_LENGTH + g.DAWN_VOTE
+	local lengths = { Day = g.DAY_LENGTH, Night = g.NIGHT_LENGTH }
+	local total = g.DAY_LENGTH + g.NIGHT_LENGTH
 	local width = 320
 	local barWidth = width - 40
 
 	local isNight = scope:Computed(function(use)
-		local p = use(store.phase)
-		return p == "Night" or p == "DawnVote"
+		return use(store.phase) == "Night"
 	end)
 	local remaining = scope:Computed(function(use)
 		return math.max(0, use(store.phaseEndsAt) - use(store.now))
@@ -111,8 +110,6 @@ function Hud.CycleTimer(scope: Scope, store: Store.Store): Instance
 		return (start + into) / total * barWidth
 	end)
 
-	local label: { [string]: string } = { Day = "DAY", Dusk = "DUSK", Night = "NIGHT", DawnVote = "VOTE" }
-
 	return scope:New("Frame")({
 		Name = "CycleTimer",
 		BackgroundTransparency = 1,
@@ -137,7 +134,7 @@ function Hud.CycleTimer(scope: Scope, store: Store.Store): Instance
 					}),
 					Text(scope, {
 						text = scope:Computed(function(use)
-							return label[use(store.phase)]
+							return string.upper(use(store.phase))
 						end),
 						size = 30,
 						color = scope:Computed(function(use)
@@ -193,46 +190,22 @@ function Hud.CycleTimer(scope: Scope, store: Store.Store): Instance
 	})
 end
 
--- HUD buttons (approved HUD-2, max 6). Day: Shop, Eggs, Base (left) + Trade, Store, Menu (top-right).
--- Night: Defend, Base (left) + Store, Menu (top-right) + a big BONK button. Screens that don't exist yet
--- say which phase brings them.
+-- HUD buttons (approved HUD-2): Shop (left), Trade, Store and Menu (top-right), and a big BONK button at night.
+-- Screens that don't exist yet say so.
 function Hud.Buttons(scope: Scope, store: Store.Store): Instance
-	local isDay = scope:Computed(function(use)
-		local p = use(store.phase)
-		return p == "Day" or p == "Dusk"
-	end)
 	local isNight = scope:Computed(function(use)
-		return not use(isDay)
+		return use(store.phase) == "Night"
 	end)
-	local function soon(what: string, phase: number): () -> ()
+	local function soon(what: string): () -> ()
 		return function()
-			store.pushToast("info", `{what} arrives in Phase {phase}.`)
+			store.pushToast("info", `{what} coming soon!`)
 		end
-	end
-	local function side(
-		index: number,
-		color: Color3,
-		icon: string,
-		caption: string,
-		visible: any,
-		onClick: () -> ()
-	): Instance
-		return Button(scope, {
-			size = Vector2.new(84, 84),
-			position = UDim2.fromOffset(0, (index - 1) * 122),
-			color = color,
-			icon = icon,
-			caption = caption,
-			visible = visible,
-			onClick = onClick,
-		})
 	end
 	local function top(
 		slot: number,
 		color: Color3,
 		icon: string,
 		caption: string,
-		visible: any,
 		onClick: () -> ()
 	): Instance
 		return Button(scope, {
@@ -242,7 +215,6 @@ function Hud.Buttons(scope: Scope, store: Store.Store): Instance
 			color = color,
 			icon = icon,
 			caption = caption,
-			visible = visible,
 			onClick = onClick,
 		})
 	end
@@ -251,33 +223,20 @@ function Hud.Buttons(scope: Scope, store: Store.Store): Instance
 		BackgroundTransparency = 1,
 		Size = UDim2.fromScale(1, 1),
 		[Fusion.Children] = {
-			scope:New("Frame")({
-				Name = "Left",
-				BackgroundTransparency = 1,
-				Position = UDim2.fromOffset(22, 158),
-				Size = UDim2.fromOffset(84, 380),
-				[Fusion.Children] = {
-					-- day
-					side(1, Theme.pink, "🛒", "Shop", isDay, function()
-						store.shopVisible:set(not Fusion.peek(store.shopVisible))
-					end),
-					side(2, Theme.yellow, "🥚", "Eggs", isDay, function()
-						store.eggsVisible:set(not Fusion.peek(store.eggsVisible))
-					end),
-					side(3, Theme.orange, "🏠", "Base", isDay, function()
-						store.nurseryVisible:set(true)
-					end),
-					-- night
-					side(1, Theme.blue, "🛡", "Defend", isNight, soon("Defences", 5)),
-					side(2, Theme.orange, "🏠", "Base", isNight, function()
-						store.nurseryVisible:set(true)
-					end),
-				},
+			Button(scope, {
+				size = Vector2.new(84, 84),
+				position = UDim2.fromOffset(22, 158),
+				color = Theme.pink,
+				icon = "🛒",
+				caption = "Shop",
+				onClick = function()
+					store.shopVisible:set(not Fusion.peek(store.shopVisible))
+				end,
 			}),
 			-- top-right (slot 1 is the rightmost)
-			top(3, Theme.blue, "⇄", "Trade", isDay, soon("Trading", 7)),
-			top(2, Theme.green, "R$", "Store", true, soon("The Robux store", 8)),
-			top(1, Theme.purple, "☰", "Menu", true, soon("Settings", 10)),
+			top(3, Theme.blue, "⇄", "Trade", soon("Trading is")),
+			top(2, Theme.green, "R$", "Store", soon("The Robux store is")),
+			top(1, Theme.purple, "☰", "Menu", soon("Settings are")),
 			-- BONK at night, left of the jump button
 			Button(scope, {
 				size = Vector2.new(140, 140),

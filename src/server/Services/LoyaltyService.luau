@@ -1,8 +1,9 @@
 --!strict
--- Loyalty + runaway timer + stolen-return rule (D39). Pure rules live in Logic/Loyalty; this service:
---  * ticks every owned brainrot while its owner is in the server (in-game time only passes for online owners)
---  * at the middle of each night decides who leaves: a brainrot whose timer ran out runs to the hub carpet (where
---    anyone can buy it); a stolen brainrot still loyal to its original owner runs home
+-- Loyalty + runaway timer + stolen-return rule (D39; build step 2 replaces it with the design doc's version). Pure
+-- rules live in Logic/Loyalty; this service:
+--  * ticks every brainrot on a pedestal while its owner is in the server (stored ones wait, D41)
+--  * at the middle of each night decides who leaves: a brainrot whose timer ran out runs to the hub belt (where
+--    anyone can buy it at a discount); a stolen brainrot still loyal to its original owner runs home
 --  * runaways pathfind (PathfindingService) off their pedestal, round pedestals and walls, out of the gate
 --  * a runaway earns nothing from the moment it starts running (Brainrot.running), and earns again only if caught
 --  * lets the owner (or, for a brainrot running home, the thief) catch it on the way: touch it or BONK it
@@ -13,14 +14,14 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Belt = require(ReplicatedStorage.Shared.Logic.Belt)
+local BeltTrack = require(ReplicatedStorage.Shared.World.BeltTrack)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Cycle = require(ReplicatedStorage.Shared.Logic.Cycle)
-local Growth = require(ReplicatedStorage.Shared.Logic.Growth)
 local Loyalty = require(ReplicatedStorage.Shared.Logic.Loyalty)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
 
-local Brainrot = require(ReplicatedStorage.Shared.World.Brainrot)
 local Entitlements = require(script.Parent.Parent.Entitlements)
 local Bat = require(script.Parent.Parent.World.Bat)
 local Blocks = require(script.Parent.Parent.World.Blocks)
@@ -29,6 +30,7 @@ local BaseService = require(script.Parent.BaseService)
 local BrainrotService = require(script.Parent.BrainrotService)
 local CycleService = require(script.Parent.CycleService)
 local DataService = require(script.Parent.DataService)
+local EconomyService = require(script.Parent.EconomyService)
 local ShopService = require(script.Parent.ShopService)
 
 local LoyaltyService = {}
@@ -39,7 +41,7 @@ local TICK_SECONDS = 1
 local SNAPSHOT_SECONDS = 20 -- timers are extrapolated client-side between snapshots
 local RUN_HZ = 20
 
-type RunKind = "carpet" | "home"
+type RunKind = "belt" | "home"
 type Run = {
 	kind: RunKind,
 	owner: Player, -- whose save holds the record while it runs
@@ -67,14 +69,9 @@ local function tickAll(dt: number)
 		local data = DataService.get(player)
 		if data and BaseService.plotOf(player) then
 			local changed = false
-			for id, b in data.brainrots do
-				local stageBefore = Growth.stage(b).id
-				local becameLeaving = not runs[id] and Loyalty.tick(b, days)
-				if Growth.stage(b).id ~= stageBefore then
-					changed = true -- grew (passive growth): rebuild it at the new size
-					Remotes.Notify:fireClient(player, "good", `A baby grew into a {Growth.stage(b).id}!`)
-				end
-				if becameLeaving then
+			for _, id in data.pedestals do
+				local b = data.brainrots[id]
+				if b and not runs[id] and Loyalty.tick(b, days) then
 					changed = true
 					local species = Config.Species.byId[b.speciesId]
 					Remotes.Notify:fireClient(
@@ -148,9 +145,10 @@ local function arrived(run: Run)
 	end
 	local species = Config.Species.byId[record.speciesId]
 	local name = if species then species.displayName else "A brainrot"
-	if run.kind == "carpet" then
-		ShopService.addRunaway(record, ShopService.nearestCarpetDistance(run.waypoints[#run.waypoints]))
-		Remotes.Notify:fireClient(run.owner, "warn", `{name} reached the carpet. Anyone can buy it now!`)
+	if run.kind == "belt" then
+		local at = run.waypoints[#run.waypoints]
+		ShopService.addEscaped(record, Belt.nearest(at.X, at.Z))
+		Remotes.Notify:fireClient(run.owner, "warn", `{name} reached the belt. Anyone can buy it now!`)
 	else
 		local home = run.home
 		Loyalty.returnHome(record, os.time())
@@ -158,8 +156,8 @@ local function arrived(run: Run)
 			Remotes.Notify:fireClient(home, "good", `{name} ran all the way home to you!`)
 			Remotes.Notify:fireClient(run.owner, "warn", `{name} ran home to {home.DisplayName}.`)
 		else
-			-- its owner left (or has no room): it heads for the carpet instead
-			ShopService.addRunaway(record, 0)
+			-- its owner left (or has no room): it heads for the belt instead
+			ShopService.addEscaped(record, 0)
 		end
 	end
 end
@@ -208,15 +206,9 @@ local function startRun(player: Player, b: Types.Brainrot, kind: RunKind, home: 
 	local gate = Builder.gateCFrame(refs).Position
 	local hubEdge = spokePoint(refs, L.HUB_RADIUS - 4)
 	local landing, aisle = hopOff(refs, data, b.id)
-	local m: Model
-	local detached = BrainrotService.detachModel(player, b.id)
-	if detached then
-		m = detached
-	else
-		-- in storage: it bolts out of the gate
-		m = Brainrot.create(b.speciesId, b.rarity, b.variant)
-		m:PivotTo(Builder.gateCFrame(refs))
-		m.Parent = refs.brainrots
+	local m = BrainrotService.detachModel(player, b.id)
+	if not m or not landing or not aisle then
+		return -- only brainrots standing on a pedestal run
 	end
 	BrainrotService.setAway(b.id, true)
 	b.running = true -- no income from now on, unless it's caught
@@ -224,24 +216,24 @@ local function startRun(player: Player, b: Types.Brainrot, kind: RunKind, home: 
 	m:SetAttribute("Leaving", false)
 	m:SetAttribute("Running", true)
 
-	-- goal: just outside the carpet nearest its spoke (then a step onto it), or the old owner's gate
+	-- goal: just outside the belt nearest its spoke (then a step onto it), or the old owner's gate
 	local goal: Vector3
 	local tail: { Vector3 } = {}
 	local fallback: { Vector3 } = { gate, hubEdge }
 	local species = Config.Species.byId[b.speciesId]
 	local name = if species then species.displayName else "A brainrot"
-	if kind == "carpet" then
-		local onCarpet = ShopService.carpetPoint(ShopService.nearestCarpetDistance(hubEdge)).Position
-		local outward = Vector3.new(onCarpet.X, 0, onCarpet.Z).Unit
-		goal = outward * (L.CARPET.radius + L.CARPET.width / 2 + C.RUN_CARPET_APPROACH)
+	if kind == "belt" then
+		local onBelt = BeltTrack.cframe(Belt.nearest(hubEdge.X, hubEdge.Z)).Position
+		local outward = Vector3.new(onBelt.X, 0, onBelt.Z).Unit
+		goal = outward * (L.BELT.radius + L.BELT.width / 2 + C.RUN_BELT_APPROACH)
 			+ Vector3.new(0, L.HUB_TOP, 0)
-		tail = { onCarpet }
+		tail = { onBelt }
 		table.insert(fallback, goal)
 		label(m, "RUNAWAY!", "#FF3B3B")
 		Remotes.Notify:fireClient(
 			player,
 			"warn",
-			`{name} is running away to the carpet! Touch it or BONK it to catch it!`
+			`{name} is running away to the belt! Touch it or BONK it to catch it!`
 		)
 	else
 		local theirs = homeRefs :: Builder.PlotRefs
@@ -256,7 +248,6 @@ local function startRun(player: Player, b: Types.Brainrot, kind: RunKind, home: 
 	end
 
 	-- it jumps off its pedestal first (the path starts on the floor), then waits there for its path
-	local from = landing or m:GetPivot().Position
 	local run: Run = {
 		kind = kind,
 		owner = player,
@@ -265,16 +256,14 @@ local function startRun(player: Player, b: Types.Brainrot, kind: RunKind, home: 
 		id = b.id,
 		record = b,
 		model = m,
-		waypoints = if landing then { landing } else {},
+		waypoints = { landing },
 		index = 1,
 		planned = false,
 	}
 	runs[b.id] = run
-	if aisle then
-		table.insert(fallback, 1, aisle)
-	end
+	table.insert(fallback, 1, aisle)
 	task.spawn(function()
-		local points = computePath(from, goal)
+		local points = computePath(landing, goal)
 		if runs[b.id] ~= run then
 			return -- caught (or called off) while the path was computing
 		end
@@ -318,8 +307,9 @@ local function stepRuns(dt: number)
 			end
 			continue -- still waiting for its path
 		end
+		local hover = Vector3.new(0, (run.model:GetAttribute("Hover") :: number?) or 0, 0)
 		local pivot = root.CFrame * root.PivotOffset
-		local pos = pivot.Position
+		local pos = pivot.Position - hover
 		local step = C.RUN_SPEED * dt
 		local delta = target - pos
 		local flat = Vector3.new(delta.X, 0, delta.Z)
@@ -331,7 +321,7 @@ local function stepRuns(dt: number)
 		end
 		local dir = if flat.Magnitude > 1e-3 then flat.Unit else pivot.LookVector
 		local right = dir:Cross(Vector3.yAxis).Unit
-		root.CFrame = CFrame.fromMatrix(pos, right, Vector3.yAxis) * root.PivotOffset:Inverse()
+		root.CFrame = CFrame.fromMatrix(pos + hover, right, Vector3.yAxis) * root.PivotOffset:Inverse()
 	end
 end
 
@@ -368,11 +358,15 @@ function LoyaltyService.midnight()
 		local data = DataService.get(player)
 		if data and BaseService.plotOf(player) then
 			local leaving: { { b: Types.Brainrot, kind: RunKind, home: Player? } } = {}
-			for _, b in data.brainrots do
+			for _, id in data.pedestals do
+				local b = data.brainrots[id]
+				if not b then
+					continue
+				end
 				local home = if b.originalOwnerUserId then present[b.originalOwnerUserId] else nil
 				local decision = Loyalty.nightDecision(b, home ~= nil and BaseService.plotOf(home) ~= nil)
 				if decision == "runaway" then
-					table.insert(leaving, { b = b, kind = "carpet" })
+					table.insert(leaving, { b = b, kind = "belt" })
 				elseif decision == "returnHome" then
 					table.insert(leaving, { b = b, kind = "home", home = home })
 				end
@@ -472,6 +466,8 @@ function LoyaltyService.start()
 			Remotes.Notify:fireClient(player, "info", "DEV: your brainrots' timers are about to run out.")
 		elseif action == "Midnight" then
 			LoyaltyService.midnight()
+		elseif action == "AddCash" then
+			EconomyService.grant(player, Config.Game.STUDIO_TEST_CASH)
 		end
 	end)
 	Players.PlayerAdded:Connect(function(player)

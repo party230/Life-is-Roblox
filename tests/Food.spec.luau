@@ -1,11 +1,10 @@
 --!strict
--- Food shop pricing, inventory and the nursery unlock price (D39).
+-- Food shop pricing and inventory (D39).
 local Harness = require("./Harness")
 local describe, it, expect = Harness.describe, Harness.it, Harness.expect
 
 local Config = require("../src/shared/Config")
 local FoodShop = require("../src/shared/Logic/FoodShop")
-local Nursery = require("../src/shared/Logic/Nursery")
 local Template = require("../src/shared/Data/Template")
 
 local F = Config.Food
@@ -66,21 +65,6 @@ describe("Food inventory", function()
 		expect(data.food.slice).to.equal(nil)
 		data.food.slice = F.INVENTORY_CAP - 1
 		expect(FoodShop.add(data, "slice", 10)).to.equal(1)
-	end)
-end)
-
-describe("Nursery", function()
-	it("prices the unlock from progress (best-ever income), clamped", function()
-		expect(Nursery.unlockPrice(0)).to.equal(Config.Nursery.UNLOCK_MIN)
-		expect(Nursery.unlockPrice(1_000)).to.equal(300_000) -- 5 minutes of $1,000/s
-		expect(Nursery.unlockPrice(1e9)).to.equal(Config.Nursery.UNLOCK_MAX)
-		expect(Nursery.unlockPrice(1_234) >= 1_234 * 300).to.equal(true) -- rounded up to a nice number
-	end)
-
-	it("has 3 incubators plus one per pass tier, up to 6", function()
-		expect(Nursery.incubators(0)).to.equal(3)
-		expect(Nursery.incubators(2)).to.equal(5)
-		expect(Nursery.incubators(9)).to.equal(6)
 	end)
 end)
 

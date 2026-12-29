@@ -1,15 +1,13 @@
 --!strict
--- Brainrot card (owner view, approved v3 nursery mockup's right side): opened from the "Feed" prompt on your own
--- brainrots or from the Nursery screen. Shows the growth stage track, the loyalty bar (with its income multiplier),
--- the runaway timer as one long bar (green -> yellow at 25% -> red at 10%), and feeding: pick a food you own,
--- feed xN, preview the gains. Plus Move to pedestal (nursery / storage) and the Bond Collar toggle (pass).
+-- Brainrot card (owner view): opened from the "Feed" prompt on your own brainrots. Shows the loyalty bar (with its
+-- income multiplier), the runaway timer as one long bar (green -> yellow at 25% -> red at 10%), and feeding: pick a
+-- food you own, feed xN, preview the gains. Plus the Bond Collar toggle (pass).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local Fusion = require(ReplicatedStorage.Packages.Fusion)
-local Growth = require(ReplicatedStorage.Shared.Logic.Growth)
 local Loyalty = require(ReplicatedStorage.Shared.Logic.Loyalty)
 local OwnerStatus = require(ReplicatedStorage.Shared.World.OwnerStatus)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -23,7 +21,7 @@ local Theme = require(script.Parent.Parent.Theme)
 
 type Scope = Fusion.Scope<typeof(Fusion)>
 
-local WIDTH, HEIGHT = 760, 480
+local WIDTH, HEIGHT = 760, 436
 
 local function bar(scope: Scope, y: number, fill: any, color: any, track: Color3): Instance
 	return scope:New("Frame")({
@@ -159,54 +157,13 @@ local function BrainrotCard(scope: Scope, store: Store.Store): Instance
 								return ""
 							end
 							local variant = if b.variant ~= "Normal" then `{b.variant} · ` else ""
-							return `{variant}{b.rarity} · {b.stage} · {Format.perSec(b.incomePerSec)}`
+							return `{variant}{b.rarity} · {Format.perSec(b.incomePerSec)}`
 						end),
 						size = 20,
 						body = true,
 						color = Theme.muted,
 						align = Enum.TextXAlignment.Left,
 						position = UDim2.fromOffset(32, 66),
-					}),
-					-- growth
-					Text(scope, {
-						text = "Growth",
-						size = 20,
-						color = textColor,
-						outline = false,
-						align = Enum.TextXAlignment.Left,
-						position = UDim2.fromOffset(30, 108),
-					}),
-					bar(
-						scope,
-						112,
-						scope:Computed(function(use)
-							local b = use(selected)
-							if not b then
-								return 0
-							end
-							return b.growth / Config.Nursery.ADULT_GROWTH
-						end),
-						Theme.green,
-						Color3.fromHex("#E8E1D3")
-					),
-					Text(scope, {
-						text = scope:Computed(function(use)
-							local b = use(selected)
-							if not b then
-								return ""
-							end
-							local nextStage, need = Growth.toNext(b.growth)
-							if not nextStage then
-								return "Adult (x1 $/s)"
-							end
-							local stage = Growth.stageFor(b.growth)
-							return `{stage.id} x{stage.incomeMult} $/s · {math.ceil(need)} growth to {nextStage.id}`
-						end),
-						size = 15,
-						body = true,
-						color = textColor,
-						position = UDim2.fromOffset(190 + (WIDTH - 230) / 2, 112),
-						anchor = Vector2.new(0.5, 0),
 					}),
 					-- loyalty (owner only)
 					Text(scope, {
@@ -215,11 +172,11 @@ local function BrainrotCard(scope: Scope, store: Store.Store): Instance
 						color = Theme.pink,
 						outline = false,
 						align = Enum.TextXAlignment.Left,
-						position = UDim2.fromOffset(30, 152),
+						position = UDim2.fromOffset(30, 108),
 					}),
 					bar(
 						scope,
-						156,
+						112,
 						scope:Computed(function(use)
 							local b = use(selected)
 							return if b then b.loyalty / Config.Loyalty.MAX else 0
@@ -241,7 +198,7 @@ local function BrainrotCard(scope: Scope, store: Store.Store): Instance
 						size = 15,
 						body = true,
 						color = Theme.white,
-						position = UDim2.fromOffset(190 + (WIDTH - 230) / 2, 156),
+						position = UDim2.fromOffset(190 + (WIDTH - 230) / 2, 112),
 						anchor = Vector2.new(0.5, 0),
 					}),
 					-- runaway timer (owner only): one long bar, no numbers
@@ -251,11 +208,11 @@ local function BrainrotCard(scope: Scope, store: Store.Store): Instance
 						color = textColor,
 						outline = false,
 						align = Enum.TextXAlignment.Left,
-						position = UDim2.fromOffset(30, 196),
+						position = UDim2.fromOffset(30, 152),
 					}),
 					bar(
 						scope,
-						200,
+						156,
 						timerFraction,
 						scope:Computed(function(use)
 							return OwnerStatus.timerColor(use(timerFraction))
@@ -277,12 +234,12 @@ local function BrainrotCard(scope: Scope, store: Store.Store): Instance
 						body = true,
 						color = Theme.muted,
 						align = Enum.TextXAlignment.Left,
-						position = UDim2.fromOffset(190, 228),
+						position = UDim2.fromOffset(190, 184),
 					}),
 					-- feeding
 					Pill(scope, {
 						size = UDim2.fromOffset(WIDTH - 60, 110),
-						position = UDim2.fromOffset(30, 262),
+						position = UDim2.fromOffset(30, 218),
 						color = Theme.white,
 						radius = 20,
 						children = {
@@ -368,8 +325,7 @@ local function BrainrotCard(scope: Scope, store: Store.Store): Instance
 									local n = use(qty)
 									local days = if f.fillsTimer then "fill" else `+{f.days * n}d`
 									local loyalty = if f.maxLoyalty then "max" else `+{f.loyalty * n}`
-									local growth = if f.instantAdult then "Adult" else `+{f.growth * n}`
-									return `⏱ {days}\n♥ {loyalty}\n▲ {growth}`
+									return `⏱ {days}\n♥ {loyalty}`
 								end),
 								size = 15,
 								body = true,
@@ -397,23 +353,6 @@ local function BrainrotCard(scope: Scope, store: Store.Store): Instance
 							if b and f then
 								Remotes.FeedBrainrot:fire(b.id, f.id, Fusion.peek(qty))
 								qty:set(1)
-							end
-						end,
-					}),
-					Button(scope, {
-						size = Vector2.new(230, 62),
-						position = UDim2.fromOffset(344, HEIGHT - 86),
-						color = Theme.blue,
-						text = "To a pedestal",
-						textSize = 22,
-						visible = scope:Computed(function(use)
-							local b = use(selected)
-							return b ~= nil and b.slot == nil
-						end),
-						onClick = function()
-							local b = Fusion.peek(selected)
-							if b then
-								Remotes.MoveToPedestal:fire(b.id)
 							end
 						end,
 					}),

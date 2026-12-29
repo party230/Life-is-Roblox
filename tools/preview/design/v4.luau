@@ -133,26 +133,8 @@ end
 
 -- Brainrots -----------------------------------------------------------------------------------------------------
 
-local GOLD_LIGHT, GOLD_MID, GOLD_DARK = "#FFCB2B", "#F2A50C", "#C97A05"
-local function gold(model)
-	for _, p in model:GetDescendants() do
-		if p:IsA("BasePart") and p.Name ~= "Root" then
-			local role = p:GetAttribute("Role")
-			local lum = 0.299 * p.Color.R + 0.587 * p.Color.G + 0.114 * p.Color.B
-			if role == "eye" or role == "pupil" or (role == "detail" and lum < 0.3) then
-				continue
-			end
-			if p.Transparency > 0.05 then
-				p.Color = Color3.fromHex("#FFE9A8")
-				continue
-			end
-			p.Color =
-				Color3.fromHex(if lum > 0.68 then GOLD_LIGHT elseif lum > 0.38 then GOLD_MID else GOLD_DARK)
-			p.Material = Enum.Material.SmoothPlastic
-			p.Reflectance = 0.25
-		end
-	end
-	-- sparkles (particles in game)
+local function sparkles(model)
+	-- particles in game
 	local root = model.PrimaryPart
 	for i = 1, 7 do
 		local a = i * 2.4
@@ -173,14 +155,11 @@ end
 -- opts: scale, price, loyalty (owner bar 0..1), typeLine, nameplate (false = none, "mutation" = mutation name only)
 function V4.brainrot(id, rarity, mutation, cf, opts)
 	opts = opts or {}
-	local model = load(`tools/preview/design/characters/{id}.luau`)()
-	if mutation == "Rainbow" then
-		VariantLook.apply(model, "Rainbow")
-	elseif mutation == "Dark" then
-		VariantLook.apply(model, "Evil") -- the approved black + red lightning look
-		model:SetAttribute("Variant", "Evil")
-	elseif mutation == "Gold" then
-		gold(model)
+	local model = load(`src/shared/World/Models/Characters/{id}.luau`)()
+	VariantLook.apply(model, mutation)
+	model:SetAttribute("Variant", mutation)
+	if mutation == "Gold" then
+		sparkles(model)
 	end
 	if opts.scale then
 		Runtime.scale(model, opts.scale)

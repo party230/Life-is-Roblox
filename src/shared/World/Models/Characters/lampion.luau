@@ -1,8 +1,8 @@
 --!strict
 -- Lampion (Fire, "Blinding Roar"): a paper lantern that is also a lion: ribbed red lantern body, gold caps, a mane
--- of flames and a burning tail. DESIGN PROPOSAL (see toastronaut.luau).
+-- of flames and a burning tail.
 
-local Kit = require("../../../../src/shared/World/Models/Kit")
+local Kit = require("../Kit")
 
 local PAPER = "#E8362E"
 local RIB = "#FF7A3D"

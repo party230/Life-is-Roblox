@@ -1,7 +1,7 @@
 --!strict
--- Rarity tiers. `weight` is the relative roll weight for a generic roll (eggs/shop may override).
--- `incomeMult` scales income; `carrySpeedMult` is the rarity part of the carry penalty (§4.3).
--- `shopPrice` is the conveyor-belt base price.
+-- Rarity tiers (design doc §3). Any character can roll any rarity: the rarity sets its price and income.
+-- `weight` is the conveyor odds in percent. `price` and `income` ($ per second) are for a Normal one; mutations
+-- multiply both (Config/Variants).
 
 export type RarityId = "Common" | "Uncommon" | "Rare" | "Epic" | "Legendary" | "Mythic" | "Secret"
 
@@ -9,82 +9,74 @@ export type RarityDef = {
 	id: RarityId,
 	order: number,
 	weight: number,
-	incomeMult: number,
-	carrySpeedMult: number,
-	shopPrice: number,
+	price: number,
+	income: number,
 	color: string, -- hex; UI converts with Color3.fromHex
-	style: "solid" | "rainbowRim", -- Secret: black chip with a rainbow rim (approved Phase 1)
+	style: "solid" | "rainbowRim", -- Secret: rainbow text, and a black chip with a rainbow rim
 }
 
 local list: { RarityDef } = {
 	{
 		id = "Common",
 		order = 1,
-		weight = 60,
-		incomeMult = 1,
-		carrySpeedMult = 1.0,
-		shopPrice = 50,
-		color = "#C8C8C8",
+		weight = 55,
+		price = 100,
+		income = 2,
+		color = "#B8C0CC",
 		style = "solid",
 	},
 	{
 		id = "Uncommon",
 		order = 2,
 		weight = 25,
-		incomeMult = 2.5,
-		carrySpeedMult = 0.95,
-		shopPrice = 200,
-		color = "#5AC85A",
+		price = 750,
+		income = 10,
+		color = "#4CD964",
 		style = "solid",
 	},
 	{
 		id = "Rare",
 		order = 3,
-		weight = 10,
-		incomeMult = 6,
-		carrySpeedMult = 0.9,
-		shopPrice = 1_000,
-		color = "#468CFF",
+		weight = 12,
+		price = 5_000,
+		income = 45,
+		color = "#4DA3FF",
 		style = "solid",
 	},
 	{
 		id = "Epic",
 		order = 4,
-		weight = 3.5,
-		incomeMult = 15,
-		carrySpeedMult = 0.85,
-		shopPrice = 5_000,
-		color = "#AA50FF",
+		weight = 5,
+		price = 40_000,
+		income = 250,
+		color = "#B15CFF",
 		style = "solid",
 	},
 	{
 		id = "Legendary",
 		order = 5,
-		weight = 1.2,
-		incomeMult = 40,
-		carrySpeedMult = 0.8,
-		shopPrice = 25_000,
-		color = "#FFB428",
+		weight = 2.2,
+		price = 350_000,
+		income = 1_600,
+		color = "#FFB21E",
 		style = "solid",
 	},
 	{
 		id = "Mythic",
 		order = 6,
-		weight = 0.25,
-		incomeMult = 120,
-		carrySpeedMult = 0.75,
-		shopPrice = 150_000,
+		weight = 0.7,
+		price = 3_000_000,
+		income = 10_000,
 		color = "#FF466E",
 		style = "solid",
 	},
 	{
 		id = "Secret",
 		order = 7,
-		weight = 0.05,
-		incomeMult = 400,
-		carrySpeedMult = 0.7,
-		shopPrice = 1_000_000,
-		color = "#141414",
+		weight = 0.1,
+		price = 25_000_000,
+		income = 70_000,
+		color = "#FFFFFF",
 		style = "rainbowRim",
 	},
 }

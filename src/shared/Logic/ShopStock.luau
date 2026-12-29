@@ -1,5 +1,5 @@
 --!strict
--- What walks out onto the red carpet (and the plaza drop). One listing per brainrot on the carpet.
+-- What steps out of the portal onto the conveyor, what it costs, and which spawns set off the alarm.
 
 local Config = require("../Config")
 local Income = require("./Income")
@@ -12,78 +12,49 @@ export type Listing = {
 	rarity: string, -- Types.RarityId
 	price: number,
 	incomePerSec: number,
-	sold: boolean,
+	escaped: boolean, -- came back from someone's base, at a discount
 }
 
 local ShopStock = {}
 
--- Rounds a price to 2 significant figures in steps of 5 or 50: 1043 -> 1050, 26180 -> 26000.
-function ShopStock.nicePrice(n: number): number
-	if n <= 0 then
-		return 0
-	end
-	local magnitude = 10 ^ math.max(0, math.floor(math.log10(n)) - 1)
-	local step = magnitude * 0.5
-	if n < 100 then
-		step = 5
-	end
-	return math.max(step, math.floor(n / step + 0.5) * step)
-end
-
-function ShopStock.priceFor(rarity: string, variant: string, rng: Roll.Rng, mult: number?): number
-	local base = Config.Rarities.byId[rarity].shopPrice * (mult or 1)
+-- Rarity price x mutation; escaped ones come back at ESCAPED_PRICE_MULT of that.
+function ShopStock.price(rarity: string, variant: string, escaped: boolean): number
+	local r = Config.Rarities.byId[rarity] or Config.Rarities.byId.Common
 	local v = Config.Variants.byId[variant] or Config.Variants.byId.Normal
-	local jitter = (rng() * 2 - 1) * Config.Shop.PRICE_JITTER
-	return ShopStock.nicePrice(base * v.priceMult * (1 + jitter))
+	local full = r.price * v.priceMult
+	return math.floor((if escaped then full * Config.Shop.ESCAPED_PRICE_MULT else full) + 0.5)
 end
 
--- A listing for a given character and variant (also used for runaways rejoining the carpet).
-function ShopStock.listingFor(
+function ShopStock.listing(
 	id: string,
 	speciesId: string,
+	rarity: string,
 	variant: string,
-	rng: Roll.Rng,
-	mult: number?
+	escaped: boolean
 ): Listing
-	local rarity = Config.Species.byId[speciesId].rarity
 	return {
 		id = id,
 		speciesId = speciesId,
 		variant = variant,
 		rarity = rarity,
-		price = ShopStock.priceFor(rarity, variant, rng, mult),
-		incomePerSec = Income.perSec(speciesId, variant, rarity),
-		sold = false,
+		price = ShopStock.price(rarity, variant, escaped),
+		incomePerSec = Income.perSec(rarity, variant),
+		escaped = escaped,
 	}
 end
 
--- Next brainrot for a carpet. In the vertical slice every modelled character is equally likely and
--- variants use boosted showcase odds.
-function ShopStock.carpetListing(rng: Roll.Rng, id: string, luck: number?): Listing?
-	local speciesId: string?
-	local variant
-	if Config.Game.VERTICAL_SLICE then
-		speciesId = Roll.anySpecies(rng)
-		variant = Roll.variant(rng, Config.Variants.SLICE_WEIGHTS)
-	else
-		local rarity = Roll.rarity(Config.Shop.RARITY_WEIGHTS, rng, luck)
-		speciesId = rarity and Roll.species(rarity, rng)
-		variant = Roll.variant(rng)
-	end
+-- The next brainrot out of the portal.
+function ShopStock.roll(rng: Roll.Rng, id: string): Listing?
+	local speciesId = Roll.species(rng)
 	if not speciesId then
 		return nil
 	end
-	return ShopStock.listingFor(id, speciesId, variant, rng)
+	return ShopStock.listing(id, speciesId, Roll.rarity(rng), Roll.variant(rng), false)
 end
 
--- Featured spawn: a guaranteed Rare+ (the old plaza drop, now on the shared carpet).
-function ShopStock.featured(rng: Roll.Rng, id: string): Listing?
-	local rarity = Roll.rarity(Config.Shop.FEATURED_RARITY_WEIGHTS, rng)
-	local speciesId = rarity and Roll.species(rarity, rng)
-	if not speciesId then
-		return nil
-	end
-	return ShopStock.listingFor(id, speciesId, Roll.variant(rng), rng, Config.Shop.FEATURED_PRICE_MULT)
+-- Mythic, Secret or any Dark: server-wide banner and an alarm at the portal.
+function ShopStock.isAlert(rarity: string, variant: string): boolean
+	return Config.Shop.ALERT_RARITIES[rarity] == true or Config.Shop.ALERT_VARIANTS[variant] == true
 end
 
 return ShopStock

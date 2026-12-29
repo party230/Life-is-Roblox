@@ -1,8 +1,8 @@
 --!strict
 -- Pickelbo (Water, "Brine Tsunami"): a flexing pickle with huge elbows, standing in its own jar of brine with
--- the lid as a hat. DESIGN PROPOSAL (see toastronaut.luau).
+-- the lid as a hat.
 
-local Kit = require("../../../../src/shared/World/Models/Kit")
+local Kit = require("../Kit")
 
 local PICKLE = "#5FA83A"
 local PICKLE_LIGHT = "#86CC55"

@@ -1,11 +1,11 @@
 --!strict
--- Loyalty and the runaway timer (D39, rework of SPEC §4.4). All timers run in in-game time:
--- 1 in-game day = one full Day -> Dusk -> Night -> DawnVote cycle (Logic/Cycle.length()), and they only tick
+-- Loyalty and the runaway timer (D39, kept until build step 2). All timers run in in-game time:
+-- 1 in-game day = one full Day -> Night cycle (Logic/Cycle.length()), and they only tick for brainrots on a pedestal,
 -- while the owner is in a server. Loyalty and timers are owner-private: the server never sends them to anyone else.
 
 return table.freeze({
 	MAX = 100,
-	START = 50, -- loyalty of a brainrot you buy or hatch (x1 income)
+	START = 50, -- loyalty of a brainrot you buy (x1 income)
 	STOLEN_START = 15, -- loyalty toward a thief
 
 	-- Income multiplier from loyalty: piecewise linear through these points (loyalty -> multiplier)
@@ -21,13 +21,13 @@ return table.freeze({
 	NEGLECT_DECAY_PER_DAY = 3, -- loyalty lost per in-game day while neglected
 
 	-- Runaway timer (in-game days)
-	TIMER_MIN_DAYS = 2, -- every brainrot gets this the moment it's acquired (bought, hatched, stolen, caught back)
+	TIMER_MIN_DAYS = 2, -- every brainrot gets this the moment it's acquired (bought, stolen, caught back)
 	MAX_TIMER_DAYS = 60, -- feeding stacks up to this cap
 	TIMER_YELLOW = 0.25, -- the owner's timer bar turns yellow at or below this fraction of its last fill...
 	TIMER_RED = 0.10, -- ...and red at or below this
 	RUNAWAY_AT_NIGHT_FRACTION = 0.5, -- "leaving tonight" brainrots run at the middle of the night
 
-	-- Catching a runaway (touch or BONK before it reaches the carpet)
+	-- Catching a runaway (touch or BONK before it reaches the belt)
 	CATCH_PENALTY = 10,
 	CATCH_RADIUS = 5, -- studs, touching
 	BONK_RANGE = 8, -- studs, in front of the bat
@@ -37,7 +37,7 @@ return table.freeze({
 	RUN_AGENT_RADIUS = 2,
 	RUN_AGENT_HEIGHT = 5,
 	RUN_WAYPOINT_SPACING = 6,
-	RUN_CARPET_APPROACH = 3, -- studs outside the carpet edge where the path ends; it steps onto the carpet from there
+	RUN_BELT_APPROACH = 3, -- studs outside the belt's edge where the path ends; it steps onto the belt from there
 
 	-- Stolen brainrots: they remember their loyalty to the original owner
 	RETURN_HOME_THRESHOLD = 70, -- at or above, it runs home at the middle of the next night

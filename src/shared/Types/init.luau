@@ -3,15 +3,15 @@
 -- or mixed/sparse arrays. Bump PlayerData.version and add a migration when changing a saved shape.
 
 export type RarityId = "Common" | "Uncommon" | "Rare" | "Epic" | "Legendary" | "Mythic" | "Secret"
-export type VariantId = "Normal" | "Rainbow" | "Evil"
-export type CyclePhase = "Day" | "Dusk" | "Night" | "DawnVote"
+export type VariantId = "Normal" | "Gold" | "Rainbow" | "Dark" -- "mutation" in the design doc
+export type CyclePhase = "Day" | "Night"
 
 export type Brainrot = {
 	id: string, -- GUID
-	speciesId: string, -- stable id from Config/Species (may later be disabled: shown as its rarity's placeholder)
-	rarity: RarityId, -- stored so a disabled/removed character still resolves to the right placeholder
+	speciesId: string, -- stable id from Config/Species (may later be disabled: shown as a mystery crate)
+	rarity: RarityId, -- rolled per brainrot: sets its price and income
 	variant: VariantId,
-	incomePerSec: number, -- cached from species/rarity/variant; recomputed on load
+	incomePerSec: number, -- cached from rarity and variant; recomputed on load
 	ownerUserId: number,
 	originalOwnerUserId: number?, -- set when stolen
 	loyalty: number, -- 0..Loyalty.MAX toward the current owner (owner-private)
@@ -26,17 +26,7 @@ export type Brainrot = {
 	timerFullDays: number, -- value at the last fill (the owner's bar shows timerDays / timerFullDays)
 	leaving: boolean, -- timer ran out: runs away at the middle of the next night unless fed
 	sinceFedDays: number, -- in-game days since the last feed (neglect)
-	-- Growth (Baby -> Teen -> Adult by points; see Config/Nursery)
-	growth: number,
-	inNursery: boolean, -- living in the nursery pen (not on a pedestal, not in storage)
 	running: boolean?, -- running away right now: earns nothing until caught (cleared on catch, arrival and load)
-}
-
-export type PendingEgg = {
-	id: string,
-	eggId: string,
-	startedAt: number,
-	hatchSeconds: number,
 }
 
 export type PlayerStats = {
@@ -48,7 +38,7 @@ export type PlayerStats = {
 	nightsSurvived: number,
 	defectionsWon: number,
 	totalEarned: number,
-	peakIncome: number, -- best income/s ever (scales the nursery unlock price)
+	peakIncome: number, -- best income/s ever (cash packs will scale with it)
 }
 
 export type PlayerSettings = {
@@ -63,9 +53,7 @@ export type PlayerData = {
 	uncollectedCash: number,
 	brainrots: { [string]: Brainrot }, -- by id
 	pedestals: { [string]: string }, -- slot index ("1".."N") -> brainrot id
-	eggs: { PendingEgg }, -- in nursery incubators
 	food: { [string]: number }, -- food id -> count
-	nurseryUnlocked: boolean,
 	lastOnlineAt: number, -- unix seconds; 0 = never
 	streak: { count: number, lastClaimDay: number },
 	stats: PlayerStats,
@@ -79,15 +67,12 @@ export type PlayerData = {
 -- Client-visible subset sent over the network.
 export type PublicBrainrot = {
 	id: string,
-	speciesId: string, -- already resolved (placeholder id if disabled)
+	speciesId: string,
 	rarity: RarityId,
 	variant: VariantId,
-	incomePerSec: number, -- effective (after loyalty and growth stage)
+	incomePerSec: number, -- effective (after loyalty)
 	isStolen: boolean,
-	slot: number?, -- pedestal slot, nil = storage or nursery
-	stage: string, -- "Baby" | "Teen" | "Adult"
-	growth: number,
-	inNursery: boolean,
+	slot: number?, -- pedestal slot, nil = storage
 	-- owner-private (only ever in the owner's own snapshot)
 	loyalty: number,
 	timerDays: number,
@@ -96,12 +81,7 @@ export type PublicBrainrot = {
 	bondCollared: boolean,
 }
 
-export type PublicEgg = {
-	id: string,
-	eggId: string,
-	readyAt: number, -- unix seconds (os.time)
-}
-
+-- A brainrot on the conveyor. Its place follows from startDist and startAt (Logic/Belt).
 export type PublicListing = {
 	id: string,
 	speciesId: string,
@@ -109,9 +89,9 @@ export type PublicListing = {
 	rarity: RarityId,
 	price: number,
 	incomePerSec: number,
-	sold: boolean,
-	featured: boolean?, -- the guaranteed Rare+ featured spawn
-	runaway: boolean?, -- a runaway that rejoined the carpet (anyone can buy it)
+	escaped: boolean, -- came back from someone's base, at a discount
+	startDist: number, -- studs from the portal where it stepped on
+	startAt: number, -- server time it stepped on
 }
 
 return {}

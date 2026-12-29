@@ -1,6 +1,6 @@
 --!strict
--- Plots: builds the map, lets players pick a free plot on join (or auto-assigns one after PLOT_PICK_SECONDS,
--- next to a friend if possible), spawns them there, and frees the plot when they leave.
+-- Plots: builds the map, gives every player a free base as soon as their save has loaded (next to a friend if
+-- possible), spawns them there, and frees the base when they leave.
 
 local Players = game:GetService("Players")
 local StarterPack = game:GetService("StarterPack")
@@ -9,7 +9,6 @@ local StarterPlayer = game:GetService("StarterPlayer")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Plots = require(ReplicatedStorage.Shared.Logic.Plots)
-local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 
 local Bat = require(script.Parent.Parent.World.Bat)
@@ -26,7 +25,6 @@ local BaseService = {
 local refs: { [number]: PlotRefs } = {}
 local owners: { [number]: Player } = {}
 local plotOf: { [Player]: number } = {}
-local deadlines: { [Player]: number } = {}
 
 function BaseService.plotOf(player: Player): number?
 	return plotOf[player]
@@ -45,30 +43,6 @@ function BaseService.ownerOf(index: number): Player?
 	return owners[index]
 end
 
-local function stateFor(player: Player): Remotes.PlotState
-	local ownerIds: { number } = {}
-	local names: { string } = {}
-	for i = 1, Config.Game.PLOT_COUNT do
-		local owner = owners[i]
-		ownerIds[i] = if owner then owner.UserId else (if refs[i] then 0 else -1) -- -1 = not built
-		names[i] = if owner then owner.DisplayName else ""
-	end
-	return {
-		owners = ownerIds,
-		ownerNames = names,
-		mine = plotOf[player] or 0,
-		pickDeadline = deadlines[player] or 0,
-	}
-end
-
-local function broadcast()
-	for _, player in Players:GetPlayers() do
-		if DataService.isSessionReady(player) then
-			Remotes.PlotState:fireClient(player, stateFor(player))
-		end
-	end
-end
-
 local function spawnAtPlot(player: Player)
 	local r = BaseService.refsFor(player)
 	local character = player.Character
@@ -83,14 +57,12 @@ local function assign(player: Player, index: number): boolean
 	end
 	owners[index] = player
 	plotOf[player] = index
-	deadlines[player] = nil
 	local r = refs[index]
 	-- Roblox display names are already filtered; base names typed by players will go through TextService.
 	r.signLabel.Text = `{player.DisplayName}'s Base`
 	r.model:SetAttribute("OwnerUserId", player.UserId)
 	spawnAtPlot(player)
 	BaseService.assigned:fire(player, r)
-	broadcast()
 	return true
 end
 
@@ -101,26 +73,24 @@ end
 
 -- Free plot next to a friend if there is one, else the first free plot.
 local function autoAssign(player: Player)
-	if plotOf[player] then
-		return
-	end
-	local fallback: number? = nil
 	for i = 1, Config.Game.PLOT_COUNT do
-		if refs[i] and not owners[i] then
-			fallback = fallback or i
+		if not owners[i] then
 			local left, right = Plots.neighbours(i)
 			for _, n in { left, right } do
 				local neighbour = owners[n]
-				if neighbour and isFriend(player, neighbour) then
-					assign(player, i)
+				if neighbour and isFriend(player, neighbour) and assign(player, i) then
 					return
 				end
 			end
 		end
 	end
-	if fallback then
-		assign(player, fallback)
-	else
+	-- isFriend yields, so look again: a plot that was free above may be gone by now
+	for i = 1, Config.Game.PLOT_COUNT do
+		if assign(player, i) then
+			return
+		end
+	end
+	if player.Parent == Players then
 		-- Server is full of plots (shouldn't happen with MaxPlayers = PLOT_COUNT).
 		player:Kick("This server has no free bases. Please try another server.")
 	end
@@ -129,7 +99,6 @@ end
 local function release(player: Player)
 	local index = plotOf[player]
 	plotOf[player] = nil
-	deadlines[player] = nil
 	if not index then
 		return
 	end
@@ -138,12 +107,11 @@ local function release(player: Player)
 	r.signLabel.Text = "FREE BASE"
 	r.model:SetAttribute("OwnerUserId", nil)
 	BaseService.released:fire(player, r)
-	broadcast()
 end
 
 function BaseService.init()
 	refs = Builder.build()
-	-- everyone carries the Bonk bat (style reference); it catches runaways, stealing arrives in Phase 3
+	-- everyone carries the Bonk bat (style reference); it catches runaways (and thieves, from build step 3)
 	if not StarterPack:FindFirstChild("Bonk Bat") then
 		Bat.build().Parent = StarterPack
 	end
@@ -167,31 +135,7 @@ function BaseService.start()
 		setup(player)
 	end
 
-	DataService.loaded:connect(function(player)
-		if Config.Game.VERTICAL_SLICE then
-			-- one base, no picker: claim it straight away
-			autoAssign(player)
-			return
-		end
-		deadlines[player] = workspace:GetServerTimeNow() + Config.Game.PLOT_PICK_SECONDS
-		task.delay(Config.Game.PLOT_PICK_SECONDS, function()
-			if player.Parent == Players then
-				autoAssign(player)
-			end
-		end)
-	end)
-	DataService.sessionReady:connect(function(player)
-		Remotes.PlotState:fireClient(player, stateFor(player))
-	end)
-	Remotes.PickPlot:connect(function(player, index)
-		if not DataService.get(player) or plotOf[player] then
-			return
-		end
-		if not assign(player, index) then
-			Remotes.Notify:fireClient(player, "warn", "That spot was just taken. Pick another!")
-			Remotes.PlotState:fireClient(player, stateFor(player))
-		end
-	end)
+	DataService.loaded:connect(autoAssign)
 	Players.PlayerRemoving:Connect(release)
 end
 

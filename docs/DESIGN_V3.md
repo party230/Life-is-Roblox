@@ -4,8 +4,8 @@ Scope (from the owner's update): a bigger map with 12 bases round a central hub,
 loyalty, and a food shop. Approved with the owner's answers (DECISIONS D39) and built. After feedback, the work goes in this order: map →
 shared conveyor → food shop → loyalty/runaway → nursery/growth → stolen-return rule → monetisation.
 
-Renders: `assets/mockups/v3/`. In-world shots come from `tools/preview/design/map.luau`, which uses the real
-Parts helpers and character models through the world renderer. UI screens come from `tools/mockups/v3/`.
+Renders: `assets/mockups/v3/`. In-world shots came from a design script (removed since; see git history) using
+the real Parts helpers and character models through the world renderer. UI screens come from `tools/mockups/v3/`.
 
 | Image | Shows |
 |---|---|

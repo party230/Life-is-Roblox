@@ -1,6 +1,6 @@
 --!strict
 -- Food Shop screen (approved v3 mockup), opened from the hub Food Shop stall. Tabs Snacks / Meals / Feasts / Premium,
--- a quantity toggle (x1/x5/x10 cash, x1/x5 Robux), one card per food with its timer / loyalty / growth gains,
+-- a quantity toggle (x1/x5/x10 cash, x1/x5 Robux), one card per food with its timer / loyalty gains,
 -- a "Best for you" badge (owner answer 5) and your inventory along the bottom. Robux foods prompt a dev product
 -- (MonetizationService grants them).
 
@@ -64,11 +64,10 @@ local function chip(scope: Scope, text: string, color: Color3, x: number, y: num
 	})
 end
 
-local function gains(food: Config.FoodDef): (string, string, string)
+local function gains(food: Config.FoodDef): (string, string)
 	local days = if food.fillsTimer then "Fills timer" else `+{food.days}d`
 	local loyalty = if food.maxLoyalty then "Max" else `+{food.loyalty}`
-	local growth = if food.instantAdult then "Adult!" else `+{food.growth}`
-	return `⏱ {days}`, `♥ {loyalty}`, `▲ {growth}`
+	return `⏱ {days}`, `♥ {loyalty}`
 end
 
 local function promptRobux(store: Store.Store, foodId: string, bundle: number)
@@ -89,7 +88,7 @@ local function Card(
 	tab: any,
 	qty: any
 ): Instance
-	local t1, t2, t3 = gains(food)
+	local t1, t2 = gains(food)
 	local best = scope:Computed(function(use)
 		return FoodShop.bestFor(use(store.perSec)) == food.id
 	end)
@@ -124,8 +123,7 @@ local function Card(
 			anchor = Vector2.new(0.5, 0),
 		}),
 		chip(scope, t1, Color3.fromHex("#E1F0FF"), 10, 130),
-		chip(scope, t2, Color3.fromHex("#FFE1EA"), 82, 130),
-		chip(scope, t3, Color3.fromHex("#E7FCEF"), 10, 160),
+		chip(scope, t2, Color3.fromHex("#FFE1EA"), 10, 160),
 		-- Best for you
 		Pill(scope, {
 			size = UDim2.fromOffset(130, 26),
@@ -302,7 +300,7 @@ local function FoodPanel(scope: Scope, store: Store.Store): Instance
 							end
 						end
 						if #parts == 0 then
-							return "Your food: nothing yet. Feed brainrots from their pedestal, the nursery or Inspect."
+							return "Your food: nothing yet. Feed brainrots at their pedestals."
 						end
 						return "Your food: " .. table.concat(parts, "  ·  ")
 					end),

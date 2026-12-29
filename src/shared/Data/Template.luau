@@ -5,7 +5,7 @@
 local Config = require("../Config")
 local Types = require("../Types")
 
-local CURRENT_VERSION = 4
+local CURRENT_VERSION = 5
 
 local function create(): Types.PlayerData
 	return {
@@ -14,9 +14,7 @@ local function create(): Types.PlayerData
 		uncollectedCash = 0,
 		brainrots = {},
 		pedestals = {},
-		eggs = {},
 		food = {},
-		nurseryUnlocked = false,
 		lastOnlineAt = 0,
 		streak = { count = 0, lastClaimDay = 0 },
 		stats = {

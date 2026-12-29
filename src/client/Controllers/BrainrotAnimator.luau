@@ -1,15 +1,15 @@
 --!strict
--- Client-side brainrot animation (cheap, no Animator assets needed): idle bob / sway / fly / twirl,
--- a waddle while walking the carpet, spinning propellers, Rainbow band scrolling + trail, the Evil variant's
--- slow menacing idle and red lightning (D36), and the Rogue shake (Phase 4). Drives each model's
--- Root.Anim Motor6D .Transform. Lightning parts are client-only and never replicate.
+-- Client-side brainrot animation (cheap, no Animator assets needed): idle bob / sway / float,
+-- a waddle while walking, spinning propellers, Rainbow band scrolling + trail, and the Dark mutation's slow
+-- menacing idle and red lightning (D36). Drives each model's Root.Anim Motor6D .Transform. Lightning parts are
+-- client-only and never replicate.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local EvilBolts = require(ReplicatedStorage.Shared.World.EvilBolts)
+local DarkBolts = require(ReplicatedStorage.Shared.World.DarkBolts)
 local VariantLook = require(ReplicatedStorage.Shared.World.VariantLook)
 
 local BrainrotAnimator = {}
@@ -21,8 +21,8 @@ type Entry = {
 	rainbowParts: { BasePart },
 	trail: Trail?,
 	phase: number,
-	evil: boolean,
-	bolts: { BasePart }?, -- pooled lightning segments (Evil only, created on first strike)
+	dark: boolean,
+	bolts: { BasePart }?, -- pooled lightning segments (Dark only, created on first strike)
 	nextStrike: number,
 	hideBoltsAt: number,
 }
@@ -63,7 +63,7 @@ local function track(model: Instance)
 		rainbowParts = if CollectionService:HasTag(model, "RainbowVariant") then rainbowParts else {},
 		trail = root:FindFirstChild("RainbowTrail") :: Trail?,
 		phase = math.random() * 10,
-		evil = CollectionService:HasTag(model, "EvilVariant"),
+		dark = CollectionService:HasTag(model, "DarkVariant"),
 		bolts = nil,
 		nextStrike = 0,
 		hideBoltsAt = 0,
@@ -90,13 +90,13 @@ local function hideBolts(e: Entry)
 	end
 end
 
--- One lightning strike around an Evil brainrot: reposition the pooled neon segments.
+-- One lightning strike around a Dark brainrot: reposition the pooled neon segments.
 local function strike(e: Entry, root: BasePart, now: number)
 	local V = Config.Variants
 	if not e.bolts then
 		local pool: { BasePart } = {}
 		local folder = boltFolder :: Folder
-		for _ = 1, EvilBolts.maxSegments(V.EVIL_BOLTS) do
+		for _ = 1, DarkBolts.maxSegments(V.DARK_BOLTS) do
 			local p = Instance.new("Part")
 			p.Anchored = true
 			p.CanCollide = false
@@ -104,7 +104,7 @@ local function strike(e: Entry, root: BasePart, now: number)
 			p.CanTouch = false
 			p.CastShadow = false
 			p.Material = Enum.Material.Neon
-			p.Color = Color3.fromHex(V.EVIL_BOLT_COLOR)
+			p.Color = Color3.fromHex(V.DARK_BOLT_COLOR)
 			p.Transparency = 1
 			p.Parent = folder
 			table.insert(pool, p)
@@ -112,7 +112,7 @@ local function strike(e: Entry, root: BasePart, now: number)
 		e.bolts = pool
 	end
 	local pool = e.bolts :: { BasePart }
-	local segs = EvilBolts.strike(rand, root.Size, V.EVIL_BOLTS)
+	local segs = DarkBolts.strike(rand, root.Size, V.DARK_BOLTS)
 	for i, b in pool do
 		local seg = segs[i]
 		if seg then
@@ -124,7 +124,7 @@ local function strike(e: Entry, root: BasePart, now: number)
 		end
 	end
 	e.hideBoltsAt = now + BOLT_VISIBLE_SECONDS
-	local gap = V.EVIL_BOLT_INTERVAL
+	local gap = V.DARK_BOLT_INTERVAL
 	e.nextStrike = now + gap[1] + rand() * (gap[2] - gap[1])
 end
 
@@ -133,23 +133,20 @@ local function pose(e: Entry, t: number): CFrame
 	local hover = (m:GetAttribute("Hover") :: number?) or 0
 	local idle = (m:GetAttribute("Idle") :: string?) or "bob"
 	local walking = m:GetAttribute("Walking") == true
-	local dark = e.evil
+	local dark = e.dark
 	local tt = t + e.phase
 	if dark then
 		tt *= 0.6
 	end
 
-	local y, rx, ry, rz = hover, 0, 0, 0
+	local y, rx, ry, rz = 0, 0, 0, 0 -- on top of where the server stands it (which includes Hover)
 	if walking and hover == 0 then
 		y += math.abs(math.sin(tt * 8)) * 0.25
 		rz = math.sin(tt * 8) * 0.12
-	elseif idle == "fly" then
+	elseif idle == "float" then
 		y += math.sin(tt * 2) * 0.35
 		rz = math.sin(tt * 1.5) * 0.1
 		rx = if walking then -0.08 else math.sin(tt * 1.1) * 0.04
-	elseif idle == "twirl" then
-		y += math.sin(tt * 2.5) * 0.12
-		ry = math.sin(tt * 0.8) * 0.6
 	elseif idle == "sway" then
 		y += math.sin(tt * 2) * 0.08
 		rz = math.sin(tt * 1.4) * 0.07
@@ -161,19 +158,14 @@ local function pose(e: Entry, t: number): CFrame
 		rx -= 0.1 -- lean in, menacing
 		y -= 0.05
 	end
-	local cf = CFrame.new(0, y, 0) * CFrame.Angles(rx, ry, rz)
-	if m:GetAttribute("Rogue") == true then
-		-- Rogue (Phase 4): violent shake, no colour change (must not look like Evil)
-		cf = CFrame.new(math.random(-10, 10) / 100, 0, math.random(-10, 10) / 100) * cf
-	end
-	return cf
+	return CFrame.new(0, y, 0) * CFrame.Angles(rx, ry, rz)
 end
 
 function BrainrotAnimator.init() end
 
 function BrainrotAnimator.start()
 	local folder = Instance.new("Folder")
-	folder.Name = "EvilLightning"
+	folder.Name = "DarkLightning"
 	folder.Parent = workspace
 	boltFolder = folder
 	for _, m in CollectionService:GetTagged("Brainrot") do
@@ -220,7 +212,7 @@ function BrainrotAnimator.start()
 					p.Color = VariantLook.rainbowColor(p:GetAttribute("RainbowBand") :: number, shift)
 				end
 			end
-			if e.evil then
+			if e.dark then
 				if t >= e.nextStrike then
 					strike(e, root, t)
 				elseif e.bolts and t >= e.hideBoltsAt then

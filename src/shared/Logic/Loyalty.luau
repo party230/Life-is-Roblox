@@ -5,7 +5,6 @@
 
 local Config = require("../Config")
 local Types = require("../Types")
-local Growth = require("./Growth")
 
 local Loyalty = {}
 
@@ -54,7 +53,7 @@ local function resetTimer(b: Types.Brainrot)
 	b.sinceFedDays = 0
 end
 
--- A brainrot is acquired by `ownerUserId` (bought from the carpet, including a runaway someone else lost).
+-- A brainrot is acquired by `ownerUserId` (bought from the conveyor, including a runaway someone else lost).
 -- Every acquisition starts the timer at the minimum and loyalty at START.
 function Loyalty.acquire(b: Types.Brainrot, ownerUserId: number, now: number)
 	b.ownerUserId = ownerUserId
@@ -103,12 +102,12 @@ function Loyalty.caught(b: Types.Brainrot, now: number)
 	resetTimer(b)
 end
 
-export type FeedResult = { days: number, loyalty: number, growth: number }
+export type FeedResult = { days: number, loyalty: number }
 
--- Feeds `quantity` of a food. Timer days stack (capped), loyalty and growth stack. Feeding a "leaving tonight"
+-- Feeds `quantity` of a food. Timer days (capped) and loyalty stack. Feeding a "leaving tonight"
 -- brainrot puts time back on the clock, so it stays. The timer bar refills (its reference becomes the new value).
 function Loyalty.feed(b: Types.Brainrot, food: Config.FoodDef, quantity: number, now: number): FeedResult
-	local before = { days = b.timerDays, loyalty = b.loyalty, growth = b.growth }
+	local before = { days = b.timerDays, loyalty = b.loyalty }
 	if food.fillsTimer then
 		b.timerDays = C.MAX_TIMER_DAYS
 	else
@@ -119,15 +118,11 @@ function Loyalty.feed(b: Types.Brainrot, food: Config.FoodDef, quantity: number,
 		b.leaving = false
 	end
 	b.loyalty = if food.maxLoyalty then C.MAX else clampLoyalty(b.loyalty + food.loyalty * quantity)
-	b.growth = if food.instantAdult
-		then math.max(b.growth, Config.Nursery.ADULT_GROWTH)
-		else b.growth + food.growth * quantity
 	b.sinceFedDays = 0
 	b.lastInteractedAt = now
 	return {
 		days = b.timerDays - before.days,
 		loyalty = b.loyalty - before.loyalty,
-		growth = b.growth - before.growth,
 	}
 end
 
@@ -153,7 +148,6 @@ function Loyalty.tick(b: Types.Brainrot, days: number): boolean
 			becameLeaving = wasPositive
 		end
 	end
-	Growth.tick(b, days)
 	return becameLeaving
 end
 
@@ -161,7 +155,7 @@ export type NightDecision = "stay" | "runaway" | "returnHome"
 
 -- At the middle of the night: what does this brainrot do?
 -- A stolen brainrot still loyal enough to its original owner runs home (if that owner is in the server);
--- otherwise a brainrot whose timer ran out runs away to the carpet.
+-- otherwise a brainrot whose timer ran out runs away to the conveyor.
 function Loyalty.nightDecision(b: Types.Brainrot, originalOwnerPresent: boolean): NightDecision
 	if
 		b.isStolen
@@ -182,11 +176,6 @@ function Loyalty.nightPassed(b: Types.Brainrot)
 	if b.isStolen and b.oldLoyalty then
 		b.oldLoyalty = math.max(0, b.oldLoyalty - C.OLD_LOYALTY_DECAY_PER_NIGHT)
 	end
-end
-
--- Effective income multiplier from loyalty and growth stage.
-function Loyalty.incomeFactor(b: Types.Brainrot): number
-	return Loyalty.incomeMult(b.loyalty) * Growth.stage(b).incomeMult
 end
 
 -- "3d 6h" style text for in-game days (panels; the overlay itself is a bar).

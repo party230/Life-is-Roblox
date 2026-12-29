@@ -1,22 +1,17 @@
 --!strict
--- Brainrot records and their in-world models. All creation goes through `give`, which places the new
--- brainrot on a free pedestal (or into storage) and keeps the models in sync with the save.
--- Models: one per pedestal brainrot, and one per nursery-pen brainrot (babies/teens, D39). Models are scaled to
--- their growth stage, show a public "Baby"/"Teen" nameplate line, and carry Leaving = true while their runaway
--- timer has run out (the client makes them fidget).
+-- Brainrot records and their in-world models. All creation goes through `give`, which puts the new brainrot on a
+-- pedestal (or in storage, Logic/Slots) and keeps the models in the base in sync with the save: one per pedestal.
+-- A model carries Leaving = true while its runaway timer has run out (the client makes it fidget).
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Growth = require(ReplicatedStorage.Shared.Logic.Growth)
-local Nursery = require(ReplicatedStorage.Shared.Logic.Nursery)
-local Public = require(ReplicatedStorage.Shared.Data.Public)
+local Brainrot = require(ReplicatedStorage.Shared.World.Brainrot)
+local Config = require(ReplicatedStorage.Shared.Config)
 local Slots = require(ReplicatedStorage.Shared.Logic.Slots)
 local Types = require(ReplicatedStorage.Shared.Types)
 
-local Brainrot = require(ReplicatedStorage.Shared.World.Brainrot)
-local Config = require(ReplicatedStorage.Shared.Config)
 local Builder = require(script.Parent.Parent.World.Builder)
 local Entitlements = require(script.Parent.Parent.Entitlements)
 local BaseService = require(script.Parent.BaseService)
@@ -43,54 +38,24 @@ local function clear(player: Player)
 	models[player] = nil
 end
 
--- Where a brainrot should stand: "slot:<n>" on a pedestal, "pen:<k>" in the nursery, or nil (storage / away).
-local function placements(data: Types.PlayerData): { [string]: string }
-	local wanted: { [string]: string } = {}
-	for key, id in data.pedestals do
-		if not away[id] then
-			wanted[id] = `slot:{key}`
-		end
-	end
-	local pen = 0
-	for _, b in Nursery.penList(data) do
-		if not away[b.id] then
-			pen += 1
-			wanted[b.id] = `pen:{pen}`
-		end
-	end
-	return wanted
+-- How many pedestals this player has open.
+function BrainrotService.unlocked(player: Player): number
+	return Slots.unlocked(Entitlements.bonusPedestals(player))
 end
 
-local function build(player: Player, refs: Builder.PlotRefs, b: Types.Brainrot, where: string): Model
-	local stage = Growth.stage(b)
-	local opts: Brainrot.Options = { stage = stage.id }
-	local model = Brainrot.create(b.speciesId, b.rarity, b.variant, opts)
-	if stage.scale ~= 1 then
-		model:ScaleTo(stage.scale)
-	end
+local function build(player: Player, refs: Builder.PlotRefs, b: Types.Brainrot, slot: number): Model
+	local model = Brainrot.create(b.speciesId, b.rarity, b.variant)
 	model:SetAttribute("BrainrotId", b.id)
 	model:SetAttribute("OwnerUserId", player.UserId)
-	model:SetAttribute("Where", where)
-	model:SetAttribute("Stage", stage.id)
+	model:SetAttribute("Slot", slot)
 	model:SetAttribute("Leaving", b.leaving)
-	local kind, index = string.match(where, "^(%a+):(%d+)$")
-	local n = tonumber(index) :: number
-	local hover = ((model:GetAttribute("Hover") :: number?) or 0) * stage.scale
-	if kind == "slot" then
-		model:SetAttribute("Slot", n)
-		model:PivotTo(Builder.pedestalTop(refs, n) * CFrame.new(0, hover, 0))
-	else
-		model:PivotTo(
-			Builder.penSpot(refs, n)
-				* CFrame.new(0, hover, 0)
-				* CFrame.Angles(0, math.rad((n * 47) % 60 - 30), 0)
-		)
-	end
+	local hover = (model:GetAttribute("Hover") :: number?) or 0
+	model:PivotTo(Builder.pedestalTop(refs, slot) * CFrame.new(0, hover, 0))
 	model.Parent = refs.brainrots
 	return model
 end
 
--- Makes the base's models match the save (pedestals and nursery pen).
+-- Makes the base's pedestals and models match the save.
 function BrainrotService.sync(player: Player)
 	local data = DataService.get(player)
 	local refs = BaseService.refsFor(player)
@@ -100,43 +65,40 @@ function BrainrotService.sync(player: Player)
 	local owned: { [string]: Model } = models[player] or {}
 	models[player] = owned
 
-	local wanted = placements(data)
+	local wanted: { [string]: number } = {}
+	for key, id in data.pedestals do
+		if not away[id] and data.brainrots[id] then
+			wanted[id] = tonumber(key) :: number
+		end
+	end
 	for id, model in owned do
-		local b = data.brainrots[id]
-		if
-			wanted[id] == nil
-			or b == nil
-			or model:GetAttribute("Where") ~= wanted[id]
-			or model:GetAttribute("Stage") ~= Growth.stage(b).id
-		then
+		if model:GetAttribute("Slot") ~= wanted[id] then
 			model:Destroy()
 			owned[id] = nil
 		else
-			model:SetAttribute("Leaving", b.leaving)
+			model:SetAttribute("Leaving", data.brainrots[id].leaving)
 		end
 	end
-	for id, where in wanted do
+	for id, slot in wanted do
 		if not owned[id] then
-			owned[id] = build(player, refs, data.brainrots[id], where)
+			owned[id] = build(player, refs, data.brainrots[id], slot)
 		end
 	end
-	-- rims glow in the occupant's rarity colour
-	for slot = 1, #Config.Layout.SLOTS do
-		local rim = Builder.rim(refs, slot)
-		if rim and Config.Layout.SLOTS[slot].tier <= BrainrotService.tiers(player) then
-			local id = data.pedestals[tostring(slot)]
-			local b = id and data.brainrots[id]
-			rim.Color = if b
-				then Color3.fromHex(Config.Rarities.byId[b.rarity].color)
-				else Color3.fromHex("#2F8CFF")
-		end
-	end
+	Builder.showPedestals(refs, BrainrotService.unlocked(player), function(slot)
+		local b = data.brainrots[data.pedestals[tostring(slot)] or ""]
+		return if b then Config.Rarities.byId[b.rarity].color else nil
+	end)
 end
 
--- The model standing in the base for this brainrot (nil if in storage or away).
-function BrainrotService.modelOf(player: Player, id: string): Model?
-	local owned = models[player]
-	return owned and owned[id]
+-- Fills free pedestals from storage, then updates the base and the player's screen. Call it whenever a pedestal
+-- opens or empties.
+function BrainrotService.refresh(player: Player)
+	local data = DataService.get(player)
+	if data then
+		Slots.fill(data, BrainrotService.unlocked(player))
+		BrainrotService.sync(player)
+		DataService.sendSnapshot(player)
+	end
 end
 
 -- Marks a brainrot as away from its base (running) so sync doesn't rebuild its model; `false` brings it back.
@@ -158,33 +120,16 @@ function BrainrotService.detachModel(player: Player, id: string): Model?
 	return model
 end
 
-function BrainrotService.tiers(player: Player): number
-	return Entitlements.extraSlotTiers(player)
-end
-
 -- Room on a pedestal or in storage.
 function BrainrotService.hasRoom(player: Player): boolean
 	local data = DataService.get(player)
-	return data ~= nil
-		and (
-			Slots.firstFree(data, BrainrotService.tiers(player)) ~= nil
-			or Slots.storageCount(data) < Config.Game.STORAGE_SLOTS
-		)
+	return data ~= nil and Slots.hasRoom(data, BrainrotService.unlocked(player))
 end
 
-function BrainrotService.hasFreePedestal(player: Player): boolean
+-- Adds a brainrot to the player's save and base. Returns where it went, or nil if there was no room.
+function BrainrotService.give(player: Player, brainrot: Types.Brainrot): Slots.Placed?
 	local data = DataService.get(player)
-	return data ~= nil and Slots.firstFree(data, BrainrotService.tiers(player)) ~= nil
-end
-
--- Adds a brainrot to the player's save and world. Returns where it went, or nil if there was no room.
-function BrainrotService.give(player: Player, brainrot: Types.Brainrot): ("pedestal" | "storage")?
-	local data = DataService.get(player)
-	if not data then
-		return nil
-	end
-	brainrot.inNursery = false
-	local placed: ("pedestal" | "storage")? = Slots.add(data, brainrot, BrainrotService.tiers(player)) :: any
+	local placed = if data then Slots.add(data, brainrot, BrainrotService.unlocked(player)) else nil
 	if placed then
 		BrainrotService.sync(player)
 		DataService.sendSnapshot(player)
@@ -192,7 +137,8 @@ function BrainrotService.give(player: Player, brainrot: Types.Brainrot): ("pedes
 	return placed
 end
 
--- Removes a brainrot from the player's save entirely (it ran off to the carpet, or ran home). Returns the record.
+-- Removes a brainrot from the player's save entirely (it ran off to the belt, or ran home) and lets the best one in
+-- storage have its pedestal. Returns the record.
 function BrainrotService.take(player: Player, id: string): Types.Brainrot?
 	local data = DataService.get(player)
 	local b = data and data.brainrots[id]
@@ -206,14 +152,8 @@ function BrainrotService.take(player: Player, id: string): Types.Brainrot?
 		end
 	end
 	away[id] = nil
-	BrainrotService.sync(player)
-	DataService.sendSnapshot(player)
+	BrainrotService.refresh(player)
 	return b
-end
-
--- Owner-only view (includes loyalty and the runaway timer): only ever send to the owner.
-function BrainrotService.toPublic(data: Types.PlayerData, b: Types.Brainrot): Types.PublicBrainrot
-	return Public.brainrot(b, Slots.slotOf(data, b.id))
 end
 
 function BrainrotService.init() end
@@ -222,8 +162,9 @@ function BrainrotService.start()
 	BaseService.assigned:connect(function(player)
 		BrainrotService.sync(player)
 	end)
-	BaseService.released:connect(function(player)
+	BaseService.released:connect(function(player, refs)
 		clear(player)
+		Builder.showPedestals(refs, Config.Game.START_SLOTS)
 	end)
 	Players.PlayerRemoving:Connect(clear)
 end

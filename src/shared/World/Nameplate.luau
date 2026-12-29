@@ -1,6 +1,7 @@
 --!strict
--- Floating nameplate over every brainrot: variant (if any), name, rarity (in rarity colour) and income $X/s.
--- Carpet brainrots also show their price. Built on the model's Nameplate attachment, world-scaled (studs).
+-- Floating nameplate over every brainrot: mutation (if any), name, rarity (in rarity colour) and income $X/s.
+-- On the conveyor also the price, and "ESCAPED! 40% OFF" on top for one that came back from a base.
+-- Built on the model's Nameplate attachment, world-scaled (studs).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -16,11 +17,12 @@ local WIDTH_STUDS = Config.Layout.NAMEPLATE_WIDTH
 local LINE_STUDS = Config.Layout.NAMEPLATE_LINE -- height of a weight-1 line, in studs (world-scaled)
 local INCOME_COLOR = Color3.fromHex("#FFE34D")
 local PRICE_COLOR = Color3.fromHex("#5CFF6B")
-local STAGE_COLOR = Color3.fromHex("#9FE8FF")
+local ESCAPED_COLOR = Color3.fromHex("#FF8A3D")
+local ESCAPED_OFF = math.floor((1 - Config.Shop.ESCAPED_PRICE_MULT) * 100 + 0.5)
 
 export type Options = {
-	price: number?, -- carpet only
-	stage: string?, -- "Baby" / "Teen" add a stage line (public: anyone can see a baby is a baby)
+	price: number?, -- conveyor only
+	escaped: boolean?, -- conveyor only: back at a discount
 }
 
 type Line = { text: string, color: Color3, weight: number, gradient: boolean? }
@@ -54,8 +56,8 @@ local function addLine(parent: Instance, order: number, line: Line, totalWeight:
 	return label
 end
 
--- Stacked nameplate: variant (if any) / name / rarity / $ per sec / price (carpet only).
--- White text with a thick black stroke; variant, rarity and money lines are colour-coded.
+-- Stacked nameplate: escaped (if so) / mutation (if any) / name / rarity / $ per sec / price (conveyor only).
+-- White text with a thick black stroke; mutation, rarity and money lines are colour-coded.
 function Nameplate.attach(
 	model: Model,
 	speciesId: string,
@@ -69,13 +71,13 @@ function Nameplate.attach(
 		return nil
 	end
 	local o: Options = opts or {}
-	local def = Catalog.resolve(speciesId, rarity)
-	local rarityDef = Config.Rarities.byId[def.rarity]
+	local def = Catalog.resolve(speciesId)
+	local rarityDef = Config.Rarities.byId[rarity] or Config.Rarities.byId.Common
 	local variantDef = Config.Variants.byId[variant] or Config.Variants.byId.Normal
 
 	local lines: { Line } = {}
-	if o.stage and o.stage ~= "Adult" then
-		table.insert(lines, { text = o.stage, color = STAGE_COLOR, weight = 0.8 })
+	if o.escaped then
+		table.insert(lines, { text = `ESCAPED! {ESCAPED_OFF}% OFF`, color = ESCAPED_COLOR, weight = 1 })
 	end
 	if variantDef.displayName ~= "" then
 		table.insert(
@@ -91,7 +93,7 @@ function Nameplate.attach(
 		gradient = rarityDef.style == "rainbowRim",
 	})
 	table.insert(lines, {
-		text = Format.perSec(Income.perSec(speciesId, variant, rarity)),
+		text = Format.perSec(Income.perSec(rarity, variant)),
 		color = INCOME_COLOR,
 		weight = 0.9,
 	})

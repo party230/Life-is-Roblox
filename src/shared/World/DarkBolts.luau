@@ -1,9 +1,9 @@
 --!strict
--- Red lightning for the Evil variant (D36): pure geometry, no Instances. The client re-strikes bolts every
--- few frames around each Evil brainrot (BrainrotAnimator); the headless preview draws one strike.
+-- Red lightning for the Dark mutation (D36): pure geometry, no Instances. The client re-strikes bolts every
+-- few frames around each Dark brainrot (BrainrotAnimator); the headless preview draws one strike.
 -- Segments are in the Root's local space (Root is centred on the model, `size` = Root.Size).
 
-local EvilBolts = {}
+local DarkBolts = {}
 
 export type Segment = { cframe: CFrame, length: number }
 
@@ -23,7 +23,7 @@ end
 
 -- One strike: `count` jagged bolts that start on an ellipsoid around the model and crawl around it,
 -- each with a short fork. `rng` returns numbers in [0, 1).
-function EvilBolts.strike(rng: () -> number, size: Vector3, count: number): { Segment }
+function DarkBolts.strike(rng: () -> number, size: Vector3, count: number): { Segment }
 	local out: { Segment } = {}
 	local half = size / 2 + Vector3.new(0.6, 0.4, 0.6)
 	local step = math.max(0.35, math.max(size.X, size.Y, size.Z) * 0.11)
@@ -57,8 +57,8 @@ function EvilBolts.strike(rng: () -> number, size: Vector3, count: number): { Se
 end
 
 -- Max segments one strike can return (for pooling parts).
-function EvilBolts.maxSegments(count: number): number
+function DarkBolts.maxSegments(count: number): number
 	return count * (SEGMENTS_PER_BOLT + FORK_SEGMENTS)
 end
 
-return EvilBolts
+return DarkBolts

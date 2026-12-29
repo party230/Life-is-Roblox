@@ -20,6 +20,7 @@ local MUTATION_TO_VARIANT: { [string]: string } = {
 local LOYALTY_START_V4 = 50
 local TIMER_MIN_DAYS_V4 = 2
 local ADULT_GROWTH_V4 = 140
+local START_CASH_V5 = 100
 
 local VARIANT_RENAMES_V3: { [string]: string } = {
 	Gold = "Normal",
@@ -68,6 +69,22 @@ Migrations.steps = {
 		data.nurseryUnlocked = data.nurseryUnlocked == true
 		data.stats = data.stats or {}
 		data.stats.peakIncome = data.stats.peakIncome or 0
+	end,
+	-- 4 -> 5 (D41): the v4 game has a new roster and economy, so test saves start fresh. Settings, the base name, the
+	-- daily streak and granted receipts are kept.
+	function(data: { [string]: any })
+		data.cash = START_CASH_V5
+		data.uncollectedCash = 0
+		data.brainrots = {}
+		data.pedestals = {}
+		data.food = {}
+		data.eggs = nil
+		data.nurseryUnlocked = nil
+		data.lastOnlineAt = 0 -- nothing earned while away
+		data.activeBoosts = {}
+		for key in data.stats or {} do
+			data.stats[key] = 0
+		end
 	end,
 } :: { Step }
 

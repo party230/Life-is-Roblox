@@ -146,7 +146,7 @@ def main():
     svg = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">',
            f'<rect width="{W}" height="{H}" fill="#9fd4ff"/>',
            '<text x="24" y="40" font-family="sans-serif" font-size="26" font-weight="700" fill="#1B1530">' +
-           ('Normal, Rainbow, Evil (bands scroll and lightning flickers in game)' if variants_mode else 'Rot Shift: part-based character models (headless preview, Normal variant)') + '</text>']
+           ('Normal, Gold, Rainbow, Dark (bands scroll and lightning flickers in game)' if variants_mode else 'Rot Shift: part-based character models (headless preview, Normal variant)') + '</text>']
     for i, m in enumerate(data):
         cx = (i % cols) * cell_w + cell_w / 2
         cy = (i // cols) * cell_h + 60 + cell_h - 90

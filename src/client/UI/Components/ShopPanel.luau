@@ -1,9 +1,11 @@
 --!strict
--- Conveyor shop panel (approved mockup 02): your 5-card belt with payback text, a NEW sticker, can't-afford /
--- sold / base-full states, odds behind the "i", and a closed-for-the-night state. Lists the shared hub carpet.
+-- Conveyor shop panel (approved mockup 02): the five brainrots on the belt that reach a buy point next, with how long
+-- until each can be bought, can't-afford / no-room states, and the odds behind the "i". Buying needs you to stand at
+-- a BUY HERE sign (the server checks); the same purchase works from the prompt on the brainrot itself.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Belt = require(ReplicatedStorage.Shared.Logic.Belt)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local Fusion = require(ReplicatedStorage.Packages.Fusion)
@@ -23,47 +25,64 @@ type Scope = Fusion.Scope<typeof(Fusion)>
 
 local PANEL = Vector2.new(1060, 512)
 local CARD = Vector2.new(182, 300)
+local SHOWN = 5
 
-local function oddsLine(): string
-	local odds = WeightedRandom.odds(Config.Shop.RARITY_WEIGHTS)
+local function oddsLine(defs: { any }): string
+	local weights: { [string]: number } = {}
+	for _, def in defs do
+		weights[def.id] = def.weight
+	end
+	local odds = WeightedRandom.odds(weights)
 	local parts: { string } = {}
-	for _, r in Config.Rarities.list do
-		local p = odds[r.id]
-		if p and p > 0 then
-			local pct = p * 100
-			local text = if pct >= 1 then string.format("%.0f", pct) else string.format("%.2g", pct)
-			table.insert(parts, `{r.id} {text}%`)
-		end
+	for _, def in defs do
+		table.insert(parts, `{def.id} {string.format("%.3g", odds[def.id] * 100)}%`)
 	end
 	return table.concat(parts, " · ")
 end
 
-local function Card(scope: Scope, store: Store.Store, listing: Types.PublicListing, index: number): Instance
+-- Seconds until this brainrot can be bought (0 = right now).
+local function wait(listing: Types.PublicListing, now: number): number
+	return Belt.secondsToOffer(Belt.walked(listing.startDist, now - listing.startAt))
+end
+
+-- The line under the income: what's special about it, else how fast it pays back.
+local function noteFor(listing: Types.PublicListing): (string, Color3)
+	if listing.escaped then
+		return `ESCAPED! {math.floor((1 - Config.Shop.ESCAPED_PRICE_MULT) * 100 + 0.5)}% OFF`, Theme.orange
+	end
+	local variant = Config.Variants.byId[listing.variant]
+	if variant and variant.displayName ~= "" then
+		return `{variant.displayName}: x{variant.incomeMult} income`, Theme.purple
+	end
+	return Format.payback(listing.price, listing.incomePerSec), Theme.muted
+end
+
+local function Card(scope: Scope, store: Store.Store, listing: Types.PublicListing, shown: any): Instance
 	local species = Config.Species.byId[listing.speciesId]
 	local rc = Theme.rarity(listing.rarity)
-	local closed = scope:Computed(function(use)
-		return not use(store.shopOpen)
-	end)
+	local note, noteColor = noteFor(listing)
 	local full = scope:Computed(function(use)
 		return use(store.placedCount) >= use(store.slotsUnlocked)
+			and use(store.storageCount) >= Config.Game.STORAGE_SLOTS
 	end)
 	local short = scope:Computed(function(use)
 		return math.max(0, listing.price - use(store.cash))
 	end)
+	local seconds = scope:Computed(function(use)
+		return math.ceil(wait(listing, use(store.now)))
+	end)
 	local buttonText = scope:Computed(function(use)
-		if use(closed) then
-			return "Dawn"
-		elseif listing.sold then
-			return "SOLD"
-		elseif use(full) then
-			return "Base full"
+		if use(full) then
+			return "No room"
 		elseif use(short) > 0 then
 			return "Need " .. Format.price(use(short))
+		elseif use(seconds) > 0 then
+			return `{Format.price(listing.price)} in {use(seconds)}s`
 		end
-		return Format.price(listing.price)
+		return `Buy {Format.price(listing.price)}`
 	end)
 	local buyable = scope:Computed(function(use)
-		return not use(closed) and not listing.sold and not use(full) and use(short) <= 0
+		return not use(full) and use(short) <= 0 and use(seconds) <= 0
 	end)
 
 	local children: { any } = {
@@ -83,14 +102,7 @@ local function Card(scope: Scope, store: Store.Store, listing: Types.PublicListi
 			Size = UDim2.fromOffset(162, 132),
 			[Fusion.Children] = {
 				scope:New("UICorner")({ CornerRadius = UDim.new(0, 14) }),
-				Preview(
-					scope,
-					listing.speciesId,
-					listing.rarity,
-					listing.variant,
-					Vector2.new(162, 132),
-					not Fusion.peek(store.shopOpen)
-				),
+				Preview(scope, listing.speciesId, listing.rarity, listing.variant, Vector2.new(162, 132)),
 			},
 		}),
 		RarityChip(scope, listing.rarity, 13, UDim2.fromOffset(12, 14)),
@@ -111,10 +123,10 @@ local function Card(scope: Scope, store: Store.Store, listing: Types.PublicListi
 			anchor = Vector2.new(0.5, 0.5),
 		}),
 		Text(scope, {
-			text = Format.payback(listing.price, listing.incomePerSec),
+			text = note,
 			size = 15,
 			body = true,
-			color = Theme.muted,
+			color = noteColor,
 			position = UDim2.fromOffset(91, 208),
 			anchor = Vector2.new(0.5, 0.5),
 		}),
@@ -124,39 +136,36 @@ local function Card(scope: Scope, store: Store.Store, listing: Types.PublicListi
 			color = Theme.green,
 			enabled = buyable,
 			text = buttonText,
-			textSize = 21,
+			textSize = 19,
 			onClick = function()
 				Remotes.BuyListing:fire(listing.id)
 			end,
 		}),
 	}
-	if listing.sold then
-		table.insert(
-			children,
-			scope:New("Frame")({
-				BackgroundColor3 = Theme.white,
-				BackgroundTransparency = 0.45,
-				Size = UDim2.fromScale(1, 1),
-				ZIndex = 5,
-				[Fusion.Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 20) }) },
-			})
-		)
-	end
 	return scope:New("Frame")({
-		Name = `Card{index}`,
+		Name = "Card",
 		BackgroundColor3 = Theme.white,
-		Position = UDim2.fromOffset((index - 1) * 200, 0),
+		Position = scope:Computed(function(use)
+			local index = table.find(use(shown), listing) or 1
+			return UDim2.fromOffset((index - 1) * 200, 0)
+		end),
 		Size = UDim2.fromOffset(CARD.X, CARD.Y),
 		[Fusion.Children] = children,
 	})
 end
 
 local function ShopPanel(scope: Scope, store: Store.Store): Instance
-	local isNight = scope:Computed(function(use)
-		return not use(store.shopOpen)
-	end)
-	local fg = scope:Computed(function(use)
-		return if use(isNight) then Theme.white else Theme.ink
+	-- the next ones to reach a buy point (nothing is built while the panel is closed)
+	local shown = scope:Computed(function(use): { Types.PublicListing }
+		if not use(store.shopVisible) then
+			return {}
+		end
+		local now = use(store.now)
+		local list = table.clone(use(store.listings))
+		table.sort(list, function(a, b)
+			return wait(a, now) < wait(b, now)
+		end)
+		return table.move(list, 1, SHOWN, 1, {})
 	end)
 	local showOdds = scope:Value(false)
 	local close = function()
@@ -183,9 +192,7 @@ local function ShopPanel(scope: Scope, store: Store.Store): Instance
 				position = UDim2.new(0.5, 0, 0.5, 40),
 				radius = 28,
 				strokeThickness = 5,
-				color = scope:Computed(function(use)
-					return if use(isNight) then Theme.panelNight else Theme.panel
-				end),
+				color = Theme.panel,
 				children = {
 					-- header ribbon
 					Pill(scope, {
@@ -194,12 +201,10 @@ local function ShopPanel(scope: Scope, store: Store.Store): Instance
 						position = UDim2.new(0.5, 0, 0, 0),
 						radius = 24,
 						strokeThickness = 5,
-						color = scope:Computed(function(use)
-							return if use(isNight) then Theme.grey else Theme.pink
-						end),
+						color = Theme.pink,
 						children = {
 							Text(scope, {
-								text = "ON YOUR CARPET",
+								text = "ON THE BELT",
 								size = 38,
 								position = UDim2.fromScale(0.5, 0.5),
 								anchor = Vector2.new(0.5, 0.5),
@@ -219,24 +224,24 @@ local function ShopPanel(scope: Scope, store: Store.Store): Instance
 					-- top row
 					Text(scope, {
 						text = scope:Computed(function(use)
-							if use(isNight) then
-								return "Belt stopped for the night"
-							end
-							return "Next one in " .. Format.clock(use(store.nextRotationAt) - use(store.now))
+							local seconds = math.max(0, math.ceil(use(store.nextSpawnAt) - use(store.now)))
+							return `Buy at a BUY HERE sign as it walks by · next one in {seconds}s`
 						end),
 						size = 22,
 						body = true,
-						color = fg,
+						color = Theme.ink,
 						position = UDim2.fromOffset(34, 64),
 						anchor = Vector2.new(0, 0.5),
 					}),
 					Text(scope, {
 						text = scope:Computed(function(use)
-							return `{use(store.placedCount)} / {use(store.slotsUnlocked)} pedestals used`
+							local stored = use(store.storageCount)
+							local line = `{use(store.placedCount)} / {use(store.slotsUnlocked)} pedestals`
+							return if stored > 0 then `{line} · {stored} in storage` else line
 						end),
 						size = 22,
 						body = true,
-						color = fg,
+						color = Theme.ink,
 						position = UDim2.new(1, -34, 0, 64),
 						anchor = Vector2.new(1, 0.5),
 					}),
@@ -262,49 +267,14 @@ local function ShopPanel(scope: Scope, store: Store.Store): Instance
 					scope:New("Frame")({
 						Name = "Cards",
 						BackgroundTransparency = 1,
-						ClipsDescendants = true, -- shows the 5 nearest the end of the carpet
 						Position = UDim2.fromOffset(40, 104),
 						Size = UDim2.new(1, -80, 0, CARD.Y),
-						[Fusion.Children] = scope:ForPairs(
-							store.listings,
-							function(_, inner, i: number, listing: Types.PublicListing)
-								return i, Card(inner, store, listing, i)
+						[Fusion.Children] = scope:ForValues(
+							shown,
+							function(_, inner, listing: Types.PublicListing)
+								return Card(inner, store, listing, shown)
 							end
 						),
-					}),
-					-- closed overlay (night)
-					Pill(scope, {
-						size = UDim2.fromOffset(600, 140),
-						anchor = Vector2.new(0.5, 0.5),
-						position = UDim2.new(0.5, 0, 0, 104 + 150),
-						radius = 26,
-						strokeThickness = 5,
-						visible = isNight,
-						zIndex = 8,
-						children = {
-							Text(scope, {
-								text = "Closed for the night",
-								size = 34,
-								color = Theme.ink,
-								outline = false,
-								position = UDim2.fromOffset(300, 52),
-								anchor = Vector2.new(0.5, 0.5),
-								zIndex = 9,
-							}),
-							Text(scope, {
-								text = scope:Computed(function(use)
-									return "Opens at dawn in "
-										.. Format.clock(use(store.phaseEndsAt) - use(store.now))
-										.. " · eggs keep hatching"
-								end),
-								size = 19,
-								body = true,
-								color = Theme.muted,
-								position = UDim2.fromOffset(300, 92),
-								anchor = Vector2.new(0.5, 0.5),
-								zIndex = 9,
-							}),
-						},
 					}),
 					-- odds footer
 					Button(scope, {
@@ -319,11 +289,14 @@ local function ShopPanel(scope: Scope, store: Store.Store): Instance
 					}),
 					Text(scope, {
 						text = scope:Computed(function(use)
-							return if use(showOdds) or use(isNight) then "Odds: " .. oddsLine() else "Odds"
+							return if use(showOdds)
+								then oddsLine(Config.Rarities.list) .. "\n" .. oddsLine(Config.Variants.list)
+								else "Odds"
 						end),
 						size = 17,
 						body = true,
-						color = fg,
+						color = Theme.ink,
+						align = Enum.TextXAlignment.Left,
 						position = UDim2.new(0, 86, 1, -38),
 						anchor = Vector2.new(0, 0.5),
 					}),

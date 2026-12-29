@@ -61,7 +61,7 @@ function Bat.hook(tool: Tool, onSwing: () -> ())
 		return
 	end
 	tool:SetAttribute("Hooked", true)
-	local cooldown = Config.Defences.BONK_COOLDOWN
+	local cooldown = Config.Game.BONK_COOLDOWN
 	local last = 0
 	tool.Activated:Connect(function()
 		local now = os.clock()

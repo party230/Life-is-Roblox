@@ -76,15 +76,6 @@ describe("Migration 2 -> 3 (variants: Gold/Diamond -> Normal, Dark -> Evil)", fu
 		expect(data.brainrots.a.variant).to.equal("Normal")
 		expect(data.brainrots.a.mutation).to.equal(nil)
 	end)
-
-	it("only produces variants that exist", function()
-		local data: { [string]: any } = {
-			version = 2,
-			brainrots = { x = { id = "x", speciesId = "brr_brr_patapim", rarity = "Rare", variant = "Gold" } },
-		}
-		Migrations.run(data, 3)
-		expect(Config.Variants.byId[data.brainrots.x.variant]).to.be.ok()
-	end)
 end)
 
 describe("Migration 3 -> 4 (timer, growth, nursery, food)", function()
@@ -118,7 +109,7 @@ describe("Migration 3 -> 4 (timer, growth, nursery, food)", function()
 		expect(a.timerDays).to.equal(2)
 		expect(a.timerFullDays).to.equal(2)
 		expect(a.leaving).to.equal(false)
-		expect(a.growth).to.equal(Config.Nursery.ADULT_GROWTH)
+		expect(a.growth).to.equal(140)
 		expect(a.inNursery).to.equal(false)
 		expect(a.loyalty).to.equal(50) -- old default 0 would now halve income
 		expect(a.loyaltyTimeToday).to.equal(nil)
@@ -130,12 +121,64 @@ describe("Migration 3 -> 4 (timer, growth, nursery, food)", function()
 		expect(data.stats.peakIncome).to.equal(0)
 		expect(data.stats.totalEarned).to.equal(10)
 	end)
+end)
 
-	it("matches what a fresh save looks like", function()
-		local fresh = Template.create()
-		expect(fresh.version).to.equal(4)
-		expect(fresh.nurseryUnlocked).to.equal(false)
-		expect((next(fresh.food))).to.equal(nil)
+describe("Migration 4 -> 5 (the v4 game: fresh start)", function()
+	local function old(): { [string]: any }
+		return {
+			version = 4,
+			cash = 999_999,
+			uncollectedCash = 500,
+			brainrots = {
+				a = { id = "a", speciesId = "brr_brr_patapim", rarity = "Rare", variant = "Evil", growth = 3 },
+			},
+			pedestals = { ["1"] = "a" },
+			eggs = { { id = "e", eggId = "basic", startedAt = 1, hatchSeconds = 30 } },
+			nurseryUnlocked = true,
+			food = { slice = 4 },
+			dailyStreak = { count = 3, lastClaimDay = 19000 },
+			settings = { music = false },
+			stats = { totalEarned = 1e6, peakIncome = 400 },
+			activeBoosts = { luck = 1 },
+			receipts = { r1 = 123 },
+			lastOnlineAt = 1000,
+			baseName = "Toast HQ",
+		}
+	end
+
+	it("clears brainrots, cash, eggs and food", function()
+		local data = old()
+		expect((Migrations.run(data, 5))).to.equal(true)
+		expect(data.version).to.equal(5)
+		expect(data.cash).to.equal(100)
+		expect(data.uncollectedCash).to.equal(0)
+		for _, key in { "brainrots", "pedestals", "food", "activeBoosts" } do
+			expect((next(data[key]))).to.equal(nil)
+		end
+		expect(data.eggs).to.equal(nil)
+		expect(data.nurseryUnlocked).to.equal(nil)
+		expect(data.lastOnlineAt).to.equal(0) -- no offline income for the old base
+		expect(data.stats.totalEarned).to.equal(0)
+	end)
+
+	it("keeps settings, purchases, the base name and the daily streak", function()
+		local data = old()
+		Migrations.run(data, 5)
+		expect(data.settings.music).to.equal(false)
+		expect(data.receipts.r1).to.equal(123)
+		expect(data.baseName).to.equal("Toast HQ")
+		expect(data.dailyStreak.count).to.equal(3)
+	end)
+
+	it("takes a v1 save all the way to today's version", function()
+		local data: { [string]: any } = {
+			version = 1,
+			cash = 5,
+			stats = {},
+			brainrots = { a = { id = "a", speciesId = "mugpup", rarity = "Common", mutation = "Golden" } },
+		}
+		expect((Migrations.run(data, Template.CURRENT_VERSION))).to.equal(true)
+		expect((next(data.brainrots))).to.equal(nil)
 	end)
 end)
 

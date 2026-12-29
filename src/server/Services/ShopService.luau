@@ -1,16 +1,20 @@
 --!strict
--- The shared red-carpet conveyor in the hub (D38). Every CARPET_SPAWN_SECONDS a brainrot steps out of the central
--- portal and walks the carpet path (ramp -> loop -> exit vortex) with its price on the nameplate. Anyone can buy
--- it (ProximityPrompt, or the Shop panel while standing at the carpet): first to buy gets it, and it lands on a
--- free pedestal (or in storage). Unsold ones vanish into the exit vortex.
+-- The shared conveyor (D41). Every SPAWN_SECONDS a brainrot steps out of the portal and walks one lap of the belt round
+-- the colosseum, day and night; unsold ones leave through the portal again. A brainrot can be bought while it passes
+-- one of the two buy points (its prompt switches on there, and the Shop panel's button works there): first to pay
+-- gets it. A runaway that reaches the belt joins it at 40% off, and whoever buys it gets that very brainrot.
 --
--- Rare+ spawns get a server-wide banner over the portal; a guaranteed Rare+ "featured" spawn arrives every
--- FEATURED_INTERVAL of Day. The carpet closes at night (Q1), but runaways (LoyaltyService) rejoin it any time.
+-- Mythic, Secret and Dark spawns set off the alarm: a banner and flashing lamps at the portal, and a message to
+-- everyone in the server.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Belt = require(ReplicatedStorage.Shared.Logic.Belt)
+local BeltTrack = require(ReplicatedStorage.Shared.World.BeltTrack)
+local Brainrot = require(ReplicatedStorage.Shared.World.Brainrot)
+local Catalog = require(ReplicatedStorage.Shared.Logic.Catalog)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -18,22 +22,25 @@ local Roll = require(ReplicatedStorage.Shared.Logic.Roll)
 local ShopStock = require(ReplicatedStorage.Shared.Logic.ShopStock)
 local Types = require(ReplicatedStorage.Shared.Types)
 
-local Brainrot = require(ReplicatedStorage.Shared.World.Brainrot)
 local Builder = require(script.Parent.Parent.World.Builder)
+local Hub = require(script.Parent.Parent.World.Hub)
 local BaseService = require(script.Parent.BaseService)
 local BrainrotService = require(script.Parent.BrainrotService)
-local CycleService = require(script.Parent.CycleService)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
 
 local ShopService = {}
 
+local S = Config.Shop
+local PROMPT_DISTANCE = 16 -- from the pads beside the belt to anywhere in the buy window
+local LATE_SECONDS = 0.5 -- a purchase may reach the server this long after the brainrot left the buy window
+
 type Item = {
 	listing: ShopStock.Listing,
 	model: Model,
-	dist: number, -- studs walked along the carpet path
-	buying: boolean,
-	featured: boolean,
+	prompt: ProximityPrompt,
+	startDist: number,
+	startAt: number, -- server time
 	record: Types.Brainrot?, -- set for runaways: the brainrot itself changes hands
 }
 
@@ -45,99 +52,38 @@ end
 local items: { [string]: Item } = {}
 local serial = 0
 local nextSpawnAt = 0
-local nextFeaturedAt = 0
-local announceUntil = 0
 local stateDirty = false
+local alarmUntil = 0
 
--- Carpet path (from the Hub builder) with cumulative distances for sampling.
-local path: { Vector3 } = {}
-local cumulative: { number } = {}
-local pathLength = 0
+local function distOf(item: Item, now: number): number
+	return Belt.walked(item.startDist, now - item.startAt)
+end
 
-local function buildPath()
-	path = Builder.hub().carpetPath
-	cumulative = { 0 }
-	for i = 2, #path do
-		cumulative[i] = cumulative[i - 1] + (path[i] - path[i - 1]).Magnitude
+local function distances(now: number): { number }
+	local out: { number } = {}
+	for _, item in items do
+		table.insert(out, distOf(item, now))
 	end
-	pathLength = cumulative[#path]
-end
-
--- Position and heading at `dist` along the path.
-local function sample(dist: number): CFrame
-	local d = math.clamp(dist, 0, pathLength)
-	for i = 2, #path do
-		if d <= cumulative[i] or i == #path then
-			local seg = cumulative[i] - cumulative[i - 1]
-			local t = if seg > 0 then (d - cumulative[i - 1]) / seg else 0
-			local a, b = path[i - 1], path[i]
-			local pos = a:Lerp(b, t)
-			local dir = (b - a).Unit
-			local right = dir:Cross(Vector3.yAxis).Unit
-			return CFrame.fromMatrix(pos, right, Vector3.yAxis)
-		end
-	end
-	return CFrame.new(path[1])
-end
-
--- Nearest distance along the path to a world point (runaways join the carpet where they reach it).
-function ShopService.nearestCarpetDistance(point: Vector3): number
-	local best, bestDist = math.huge, 0
-	for i = 2, #path do
-		local a, b = path[i - 1], path[i]
-		local ab = b - a
-		local t = math.clamp((point - a):Dot(ab) / math.max(ab:Dot(ab), 1e-6), 0, 1)
-		local d = (a + ab * t - point).Magnitude
-		if d < best then
-			best = d
-			bestDist = cumulative[i - 1] + ab.Magnitude * t
-		end
-	end
-	return bestDist
-end
-
-function ShopService.carpetPoint(dist: number): CFrame
-	return sample(dist)
-end
-
-local function toPublic(item: Item): Types.PublicListing
-	local l = item.listing
-	return {
-		id = l.id,
-		speciesId = l.speciesId,
-		variant = l.variant :: Types.VariantId,
-		rarity = l.rarity :: Types.RarityId,
-		price = l.price,
-		incomePerSec = l.incomePerSec,
-		sold = l.sold,
-		featured = item.featured,
-		runaway = item.record ~= nil,
-	}
+	return out
 end
 
 local function stateFor(): Remotes.ShopState
-	local list: { Item } = {}
-	for _, item in items do
-		table.insert(list, item)
-	end
-	-- next to walk off the end first
-	table.sort(list, function(a, b)
-		return a.dist > b.dist
-	end)
 	local listings: { Types.PublicListing } = {}
-	for _, item in list do
-		table.insert(listings, toPublic(item))
+	for _, item in items do
+		local l = item.listing
+		table.insert(listings, {
+			id = l.id,
+			speciesId = l.speciesId,
+			variant = l.variant :: Types.VariantId,
+			rarity = l.rarity :: Types.RarityId,
+			price = l.price,
+			incomePerSec = l.incomePerSec,
+			escaped = l.escaped,
+			startDist = item.startDist,
+			startAt = item.startAt,
+		})
 	end
-	return { listings = listings, nextRotationAt = nextSpawnAt, open = CycleService.shopOpen() }
-end
-
-local function broadcast()
-	local state = stateFor()
-	for _, player in Players:GetPlayers() do
-		if DataService.isSessionReady(player) then
-			Remotes.ShopState:fireClient(player, state)
-		end
-	end
+	return { listings = listings, nextSpawnAt = nextSpawnAt }
 end
 
 local function removeItem(id: string)
@@ -149,51 +95,64 @@ local function removeItem(id: string)
 	end
 end
 
-local function place(item: Item)
-	local root = item.model.PrimaryPart :: BasePart
-	local hover = (item.model:GetAttribute("Hover") :: number?) or 0
-	root.CFrame = sample(item.dist) * CFrame.new(0, hover, 0) * root.PivotOffset:Inverse()
+-- Rare spawn alarm ---------------------------------------------------------------------------------------------
+
+local function setAlarm(on: boolean)
+	for _, lamp in Builder.hub().alarms do
+		lamp.Color = Color3.fromHex(if on then Hub.ALARM_ON else Hub.ALARM_IDLE)
+		local light = lamp:FindFirstChildOfClass("PointLight")
+		if light then
+			light.Enabled = on
+		end
+	end
 end
 
-local function announce(rarity: string, name: string, featured: boolean)
+local function alert(listing: ShopStock.Listing)
 	local hub = Builder.hub()
-	hub.announceLabels[1].Text = if featured
-		then `FEATURED: {string.upper(rarity)}!`
-		else `{string.upper(rarity)} SPAWNED!`
-	hub.announceLabels[1].TextColor3 = Color3.fromHex(Config.Rarities.byId[rarity].color)
-	hub.announceLabels[2].Text = `{name} is on the carpet`
+	local rarity = Config.Rarities.byId[listing.rarity]
+	local variant = Config.Variants.byId[listing.variant]
+	local name = Catalog.fullName(listing.speciesId, listing.variant)
+	-- headline the rarity if that's what is rare about it, else the mutation
+	local byRarity = S.ALERT_RARITIES[listing.rarity] == true
+	hub.announceLabels[1].Text =
+		`{string.upper(if byRarity then listing.rarity else listing.variant)} SPAWNED!`
+	hub.announceLabels[1].TextColor3 = Color3.fromHex(if byRarity then rarity.color else variant.nameColor)
+	hub.announceLabels[2].Text = if byRarity
+		then `{name} is on the belt`
+		else `{listing.rarity} {name} is on the belt`
 	hub.announceGui.Enabled = true
-	announceUntil = os.clock() + Config.Shop.ANNOUNCE_SECONDS
-	Remotes.Notify:fireAll("drop", `{rarity} {name} is on the carpet! First to buy it wins.`)
+	Remotes.Notify:fireAll("drop", `{listing.rarity} {name} is on the belt! First to buy it gets it.`)
+
+	local ringing = alarmUntil > os.clock()
+	alarmUntil = os.clock() + S.ALERT_SECONDS
+	if ringing then
+		return -- the loop below is already running
+	end
+	task.spawn(function()
+		while os.clock() < alarmUntil do
+			setAlarm(true)
+			hub.alarmSound:Play()
+			task.wait(0.5)
+			setAlarm(false)
+			task.wait(0.5)
+		end
+		hub.announceGui.Enabled = false
+	end)
 end
 
-local function blockReason(player: Player, price: number, isRunaway: boolean): string?
-	if not CycleService.shopOpen() and not isRunaway then
-		return "The carpet is closed for the night. It opens at dawn!"
-	end
-	if not BaseService.plotOf(player) then
-		return "Claim a base first!"
-	end
-	if not BrainrotService.hasRoom(player) then
-		return "No room! Free a pedestal or a storage slot first."
-	end
-	if not EconomyService.canAfford(player, price) then
-		return "Not enough cash yet."
-	end
-	return nil
-end
+-- Buying ---------------------------------------------------------------------------------------------------------
 
-local function nearItem(player: Player, item: Item): boolean
+local function nearBuyPoint(player: Player, index: number): boolean
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local itemRoot = item.model.PrimaryPart
-	return root ~= nil
-		and itemRoot ~= nil
-		and (root.Position - itemRoot.Position).Magnitude <= Config.Shop.BUY_RADIUS
+	if not root then
+		return false
+	end
+	local point = BeltTrack.cframe(Belt.distAt(Config.Layout.BUY_POINTS[index])).Position
+	return (root.Position - point).Magnitude <= S.BUY_RADIUS
 end
 
 -- Hook for LoyaltyService: turns a bought runaway's record into the buyer's (fresh timer, loyalty...).
--- Default: just hand it over.
 local acquireHook: (record: Types.Brainrot, buyer: Player, now: number) -> () = function(record, buyer, _now)
 	record.ownerUserId = buyer.UserId
 end
@@ -201,139 +160,160 @@ function ShopService.setAcquireHook(hook: (record: Types.Brainrot, buyer: Player
 	acquireHook = hook
 end
 
-function ShopService.buy(player: Player, listingId: string): boolean
+function ShopService.buy(player: Player, listingId: string)
+	local function refuse(why: string)
+		Remotes.Notify:fireClient(player, "warn", why)
+	end
 	local item = items[listingId]
-	if not item or item.buying or item.listing.sold then
-		Remotes.Notify:fireClient(player, "warn", "Too late, someone else got it!")
-		return false
+	if not item then
+		return refuse("Too late, someone else got it!")
 	end
-	if not nearItem(player, item) then
-		Remotes.Notify:fireClient(player, "warn", "Walk to the carpet in the hub to buy it!")
-		return false
+	local dist = distOf(item, workspace:GetServerTimeNow())
+	local point = Belt.buyPointAt(dist) or Belt.buyPointAt(dist - LATE_SECONDS * Belt.speed())
+	if not point or not nearBuyPoint(player, point) then
+		return refuse("Stand at a BUY HERE sign and buy it as it walks by!")
 	end
-	local reason = blockReason(player, item.listing.price, item.record ~= nil)
-	if reason then
-		Remotes.Notify:fireClient(player, "warn", reason)
-		return false
+	if not BaseService.plotOf(player) then
+		return refuse("You need a base first!")
 	end
-	if not EconomyService.spend(player, item.listing.price) then
-		return false
+	if not BrainrotService.hasRoom(player) then
+		return refuse("Your pedestals and storage are full!")
 	end
-	-- claim first: a second buyer in the same frame loses
-	item.buying = true
-	item.listing.sold = true
+	local listing = item.listing
+	if not EconomyService.spend(player, listing.price) then
+		return refuse("Not enough cash yet.")
+	end
+	-- Nothing above or below yields, so the first to pay has it: it's off the belt before anyone else can ask.
+	removeItem(listingId)
 	local now = os.time()
 	local brainrot: Types.Brainrot
-	local record = item.record
-	if record then
-		brainrot = record
+	if item.record then
+		brainrot = item.record
 		acquireHook(brainrot, player, now)
 	else
 		brainrot = Roll.newBrainrot(
 			BrainrotService.newId(),
-			item.listing.speciesId,
-			item.listing.variant :: Types.VariantId,
+			listing.speciesId,
+			listing.rarity :: Types.RarityId,
+			listing.variant :: Types.VariantId,
 			player.UserId,
 			now
 		)
 	end
-	local name = item.model.Name
-	removeItem(listingId)
-	if not BrainrotService.give(player, brainrot) then
-		EconomyService.grant(player, item.listing.price) -- refund if somehow no room
-		return false
+	local name = Catalog.fullName(listing.speciesId, listing.variant)
+	local placed = BrainrotService.give(player, brainrot)
+	if not placed then
+		EconomyService.grant(player, listing.price) -- can't happen (hasRoom said yes), but never keep the money
+		return
 	end
-	Remotes.Notify:fireClient(player, "good", `{name} is heading to your base!`)
-	if item.featured or item.record then
-		Remotes.Notify:fireAll("info", `{player.DisplayName} got {name} from the carpet!`)
+	local replaced = placed.replaced
+	if replaced then
+		local other = Catalog.fullName(replaced.speciesId, replaced.variant)
+		Remotes.Notify:fireClient(
+			player,
+			"good",
+			`{name} is yours! It took a pedestal and {other} went to storage.`
+		)
+	elseif placed.where == "pedestal" then
+		Remotes.Notify:fireClient(player, "good", `{name} is yours! It's waiting at your base.`)
+	else
+		Remotes.Notify:fireClient(
+			player,
+			"info",
+			`{name} went to storage: everything on your pedestals earns more.`
+		)
 	end
-	return true
+	if ShopStock.isAlert(listing.rarity, listing.variant) then
+		Remotes.Notify:fireAll("info", `{player.DisplayName} got the {listing.rarity} {name}!`)
+	end
 end
+
+-- The belt -------------------------------------------------------------------------------------------------------
 
 local function addItem(
 	listing: ShopStock.Listing,
-	dist: number,
-	featured: boolean,
+	startDist: number,
+	startAt: number,
 	record: Types.Brainrot?
-): Item
-	local model =
-		Brainrot.create(listing.speciesId, listing.rarity, listing.variant, { price = listing.price })
-	if record then
-		model:SetAttribute("Runaway", true)
-	end
+)
+	local model = Brainrot.create(
+		listing.speciesId,
+		listing.rarity,
+		listing.variant,
+		{ price = listing.price, escaped = listing.escaped }
+	)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = `Buy {Format.price(listing.price)}`
-	prompt.ObjectText = model.Name
-	prompt.HoldDuration = 0.4
-	prompt.MaxActivationDistance = 11
+	prompt.ObjectText = `{listing.rarity} {Catalog.fullName(listing.speciesId, listing.variant)}`
+	prompt.HoldDuration = 0.2
+	prompt.MaxActivationDistance = PROMPT_DISTANCE
 	prompt.RequiresLineOfSight = false
+	prompt.Enabled = false -- only on while it passes a buy point
 	prompt.Parent = model.PrimaryPart
-	local id = listing.id
 	prompt.Triggered:Connect(function(who)
-		ShopService.buy(who, id)
+		ShopService.buy(who, listing.id)
 	end)
-	local item: Item = {
+	-- clients walk it along the belt themselves from these two (WorldAnimator)
+	model:SetAttribute("BeltDist", startDist)
+	model:SetAttribute("BeltAt", startAt)
+	model:SetAttribute("Walking", true)
+	BeltTrack.place(model, startDist)
+	model.Parent = Builder.hub().beltItems
+	items[listing.id] = {
 		listing = listing,
 		model = model,
-		dist = dist,
-		buying = false,
-		featured = featured,
+		prompt = prompt,
+		startDist = startDist,
+		startAt = startAt,
 		record = record,
 	}
-	model:SetAttribute("Walking", true)
-	place(item)
-	model.Parent = Builder.hub().carpetItems
-	items[id] = item
 	stateDirty = true
-	if featured or Config.Rarities.byId[listing.rarity].order >= Config.Shop.ANNOUNCE_MIN_RARITY_ORDER then
-		announce(listing.rarity, model.Name, featured)
-	end
-	return item
 end
 
-local function count(): number
-	local n = 0
-	for _ in items do
-		n += 1
-	end
-	return n
+local function nextId(): string
+	serial += 1
+	return `b{serial}`
 end
 
-local function spawnNext(featured: boolean)
-	if count() >= Config.Shop.CARPET_MAX_ITEMS then
+local function spawn(listing: ShopStock.Listing?, now: number)
+	if not listing then
 		return
 	end
-	serial += 1
-	local listing = if featured
-		then ShopStock.featured(rng, `f{serial}`)
-		else ShopStock.carpetListing(rng, `c{serial}`, 1)
-	if listing then
-		addItem(listing, 0, featured, nil)
+	addItem(listing, 0, now, nil)
+	if ShopStock.isAlert(listing.rarity, listing.variant) then
+		alert(listing)
 	end
 end
 
--- A runaway reached the carpet: it walks on from `dist` like any listing, and anyone can buy it (any time).
-function ShopService.addRunaway(record: Types.Brainrot, dist: number)
-	serial += 1
-	local listing = ShopStock.listingFor(
-		`r{serial}`,
-		record.speciesId,
-		record.variant,
-		rng,
-		Config.Shop.RUNAWAY_PRICE_MULT
-	)
-	addItem(listing, dist, false, record)
-	local species = Config.Species.byId[record.speciesId]
-	Remotes.Notify:fireAll(
-		"drop",
-		`A runaway {if species then species.displayName else "brainrot"} jumped onto the carpet! Anyone can buy it.`
-	)
+-- A runaway reached the belt near `dist`: anyone can buy it now, at a discount.
+function ShopService.addEscaped(record: Types.Brainrot, dist: number)
+	local now = workspace:GetServerTimeNow()
+	local listing = ShopStock.listing(nextId(), record.speciesId, record.rarity, record.variant, true)
+	addItem(listing, Belt.clearSpot(dist, distances(now)), now, record)
+	local off = math.floor((1 - S.ESCAPED_PRICE_MULT) * 100 + 0.5)
+	local name = Catalog.fullName(record.speciesId, record.variant)
+	Remotes.Notify:fireAll("drop", `An escaped {record.rarity} {name} is on the belt at {off}% off!`)
 end
 
-local function clearNormal()
+local function step(now: number)
+	local count = 0
 	for id, item in items do
-		if not item.record and not item.buying then
-			removeItem(id)
+		if now - item.startAt >= Belt.staySeconds(item.startDist) then
+			removeItem(id) -- back through the portal (a runaway nobody bought is gone for good)
+		else
+			count += 1
+			local dist = distOf(item, now)
+			BeltTrack.place(item.model, dist)
+			item.prompt.Enabled = Belt.buyPointAt(dist) ~= nil
+		end
+	end
+	if now >= nextSpawnAt then
+		-- a steady beat, so brainrots walk evenly spaced (or start again after a long hitch)
+		local beat = if now - nextSpawnAt < S.SPAWN_SECONDS then nextSpawnAt else now
+		nextSpawnAt = beat + S.SPAWN_SECONDS
+		stateDirty = true
+		if count < S.BELT_MAX_ITEMS and Belt.isClear(0, distances(now)) then
+			spawn(ShopStock.roll(rng, nextId()), beat)
 		end
 	end
 end
@@ -341,68 +321,42 @@ end
 function ShopService.init() end
 
 function ShopService.start()
-	buildPath()
-	local now = workspace:GetServerTimeNow()
-	nextSpawnAt = now + 1
-	nextFeaturedAt = now + Config.Shop.FEATURED_INTERVAL
-
+	nextSpawnAt = workspace:GetServerTimeNow() + 1
+	setAlarm(false)
 	DataService.sessionReady:connect(function(player)
 		Remotes.ShopState:fireClient(player, stateFor())
 	end)
 	Remotes.BuyListing:connect(function(player, id)
 		ShopService.buy(player, id)
 	end)
-	CycleService.phaseChanged:connect(function(phase)
-		if phase == "Night" then
-			clearNormal()
-		elseif phase == "Day" then
-			nextFeaturedAt = workspace:GetServerTimeNow() + Config.Shop.FEATURED_INTERVAL
+	Remotes.DevAction:connect(function(_, action)
+		if action == "RareSpawn" and RunService:IsStudio() then
+			local rarity = if rng() < 0.5 then "Mythic" else "Secret"
+			local variant = if rng() < 0.5 then "Normal" else "Dark"
+			local speciesId = Roll.species(rng)
+			if speciesId then
+				spawn(
+					ShopStock.listing(nextId(), speciesId, rarity, variant, false),
+					workspace:GetServerTimeNow()
+				)
+			end
 		end
-		stateDirty = true
 	end)
-
 	local acc = 0
-	local step = 1 / Config.Shop.CARPET_UPDATE_HZ
 	RunService.Heartbeat:Connect(function(dt)
 		acc += dt
-		if acc < step then
+		if acc < 1 / S.SERVER_UPDATE_HZ then
 			return
 		end
-		local elapsed = acc
 		acc = 0
-		for id, item in items do
-			if not item.buying then
-				item.dist += Config.Shop.CARPET_WALK_SPEED * elapsed
-				if item.dist >= pathLength then
-					removeItem(id) -- into the exit vortex (a runaway nobody bought is gone for good)
-				else
-					place(item)
+		step(workspace:GetServerTimeNow())
+		if stateDirty then
+			stateDirty = false
+			local state = stateFor()
+			for _, player in Players:GetPlayers() do
+				if DataService.isSessionReady(player) then
+					Remotes.ShopState:fireClient(player, state)
 				end
-			end
-		end
-	end)
-
-	task.spawn(function()
-		while true do
-			task.wait(0.5)
-			local t = workspace:GetServerTimeNow()
-			if CycleService.shopOpen() then
-				if t >= nextSpawnAt then
-					nextSpawnAt = t + Config.Shop.CARPET_SPAWN_SECONDS
-					spawnNext(false)
-				end
-				if CycleService.phase() == "Day" and t >= nextFeaturedAt then
-					nextFeaturedAt = t + Config.Shop.FEATURED_INTERVAL
-					spawnNext(true)
-				end
-			end
-			if announceUntil > 0 and os.clock() >= announceUntil then
-				announceUntil = 0
-				Builder.hub().announceGui.Enabled = false
-			end
-			if stateDirty then
-				stateDirty = false
-				broadcast()
 			end
 		end
 	end)

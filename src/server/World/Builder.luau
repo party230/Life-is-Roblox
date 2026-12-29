@@ -1,11 +1,10 @@
 --!strict
--- Builds the map from Config.Layout (D38): blue studded baseplate, a meadow ring with 12 spoke paths, decor and
+-- Builds the map from Config.Layout (D38, D41): blue studded baseplate, a meadow ring with 12 spoke paths, decor and
 -- landmarks, the central hub (World/Hub), and 12 bases in a ring with their gates facing the hub.
 --
--- Each base Model ("Plot1".., attribute Index) contains: Floor, Walls, Pedestals/Slot1..Slot14 (attributes Slot,
--- Tier, child Rim), Collector (+ "$" label), gate beam Sign, escape exits in both side walls, a Brainrots folder,
--- and the nursery across the back: an inner wall with a door, the pen floor, six incubators, and two toggled
--- groups (NurseryLocked: bars, padlock, covered incubators, price label; NurseryOpen: domes, toys, trough).
+-- Each base Model ("Plot1".., attribute Index) contains: Floor, Walls (gate and side exits, each with a rolled-up
+-- shutter), Pedestals/Slot1..Slot16 (attribute Slot, child Rim), Collector (+ "$" label), StealPad, ShutterButton,
+-- the gate beam sign, and a Brainrots folder. The shutter and steal pad work from build step 3.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -36,28 +35,18 @@ local PLOT_COLORS = {
 	"#4D6BFF",
 	"#FFD23F",
 }
-local INCUBATORS = 6 -- built per base; how many work depends on the owner's passes (Config.Nursery)
-
-export type NurseryRefs = {
-	door: BasePart, -- hosts the nursery prompt (unlock / open)
-	locked: Model, -- shown while locked (bars, padlock, covered incubators, price label)
-	open: Model, -- shown once unlocked (domes, toys, trough)
-	priceLabel: TextLabel, -- second line of the "NURSERY LOCKED" label
-	incubatorTops: { CFrame }, -- egg resting point on each incubator, index 1..6
-	passLabels: { BillboardGui }, -- "Extra incubator (pass)" over incubators the owner can't use yet
-	pen: CFrame, -- centre of the pen floor (babies and teens wander around it)
-}
 
 export type PlotRefs = {
 	index: number,
+	accent: string, -- the base's own colour (hex)
 	model: Model,
 	origin: CFrame, -- plot centre at ground level, LookVector toward the hub
 	pedestals: { BasePart },
+	lockLabels: { [number]: BillboardGui }, -- by slot, for the pedestals that start locked
 	collector: BasePart,
 	collectorLabel: TextLabel,
 	brainrots: Folder,
 	signLabel: TextLabel,
-	nursery: NurseryRefs,
 }
 
 export type HubRefs = Hub.HubRefs
@@ -212,191 +201,11 @@ local function wall(
 	end
 end
 
-local function buildNursery(origin: CFrame, model: Model): NurseryRefs
-	local N = L.NURSERY
-	local hw, hd = L.PLOT_WIDTH / 2, L.PLOT_DEPTH / 2
-	local door = N.doorHalfWidth
-	local folder = Parts.folder("Nursery", model)
-	box(
-		folder,
-		"PenFloor",
-		Vector3.new(L.PLOT_WIDTH - 2, 0.2, hd - N.zFront - 1),
-		origin * CFrame.new(0, FLOOR_TOP + 0.1, (N.zFront + hd) / 2),
-		"#FFD6E8",
-		{ studs = true }
-	)
-	wall(origin, folder, "#FF8FC8", -hw, N.zFront, -door, N.zFront, L.WALL_HEIGHT - 2)
-	wall(origin, folder, "#FF8FC8", door, N.zFront, hw, N.zFront, L.WALL_HEIGHT - 2)
-	box(
-		folder,
-		"DoorTop",
-		Vector3.new(door * 2, 2, 2),
-		origin * CFrame.new(0, FLOOR_TOP + L.WALL_HEIGHT - 3, N.zFront),
-		Blocks.BUILDING_DARK,
-		{
-			studs = true,
-		}
-	)
-	local sign = box(
-		folder,
-		"NurserySign",
-		Vector3.new(12, 2.6, 0.4),
-		origin * CFrame.new(0, FLOOR_TOP + L.WALL_HEIGHT + 0.4, N.zFront - 1.2),
-		"#FF8FC8",
-		{
-			studs = true,
-		}
-	)
-	Blocks.surface(sign, Enum.NormalId.Front, { { text = "NURSERY", color = "#FFFFFF" } })
-	-- the door itself: invisible, hosts the prompt
-	local doorPart = box(
-		folder,
-		"Door",
-		Vector3.new(door * 2, L.WALL_HEIGHT - 4, 1),
-		origin * CFrame.new(0, FLOOR_TOP + (L.WALL_HEIGHT - 4) / 2, N.zFront - 0.8),
-		"#FFFFFF",
-		{
-			transparency = 1,
-			canCollide = false,
-		}
-	)
-
-	local locked = Instance.new("Model")
-	locked.Name = "NurseryLocked"
-	local open = Instance.new("Model")
-	open.Name = "NurseryOpen"
-	-- locked: barred door (solid), padlock, price label, dimmed floor cover, covered incubators
-	for k = -1, 1 do
-		neon(
-			locked,
-			"Bar",
-			Vector3.new(0.4, L.WALL_HEIGHT - 4, 0.4),
-			origin * CFrame.new(k * 2.6, FLOOR_TOP + (L.WALL_HEIGHT - 4) / 2, N.zFront),
-			"#FF3B3B"
-		)
-	end
-	for _, y in { 2.5, 6 } do
-		neon(
-			locked,
-			"Bar",
-			Vector3.new(door * 2, 0.4, 0.4),
-			origin * CFrame.new(0, FLOOR_TOP + y, N.zFront),
-			"#FF3B3B"
-		)
-	end
-	box(
-		locked,
-		"Blocker",
-		Vector3.new(door * 2, L.WALL_HEIGHT - 4, 0.6),
-		origin * CFrame.new(0, FLOOR_TOP + (L.WALL_HEIGHT - 4) / 2, N.zFront),
-		"#FFFFFF",
-		{
-			transparency = 1,
-		}
-	)
-	local padlock = box(
-		locked,
-		"Padlock",
-		Vector3.new(2.4, 2.2, 0.8),
-		origin * CFrame.new(0, FLOOR_TOP + 4.2, N.zFront - 0.6),
-		"#FFD23F",
-		{
-			material = Enum.Material.Metal,
-		}
-	)
-	box(
-		locked,
-		"Shackle",
-		Vector3.new(1.6, 1.2, 0.4),
-		origin * CFrame.new(0, FLOOR_TOP + 5.8, N.zFront - 0.6),
-		"#B4B4B8",
-		{
-			material = Enum.Material.Metal,
-		}
-	)
-	box(
-		locked,
-		"DimFloor",
-		Vector3.new(L.PLOT_WIDTH - 2.2, 0.05, hd - N.zFront - 1.2),
-		origin * CFrame.new(0, FLOOR_TOP + 0.23, (N.zFront + hd) / 2),
-		"#6E6E73",
-		{
-			canCollide = false,
-		}
-	)
-	local _, lockLabels = Blocks.floating(padlock, {
-		{ text = "NURSERY LOCKED", color = "#FF5C5C", weight = 1 },
-		{ text = "", color = "#7CFF9B", weight = 0.8 },
-	}, 11, 1.3, 4.5, 120)
-
-	local incubatorTops: { CFrame } = {}
-	local passLabels: { BillboardGui } = {}
-	for k = 1, INCUBATORS do
-		local x = -(INCUBATORS - 1) * N.incubatorSpacing / 2 + (k - 1) * N.incubatorSpacing
-		local c = origin * CFrame.new(x, FLOOR_TOP, N.incubatorZ)
-		cyl(folder, `IncubatorBase{k}`, 5.4, 1.4, c * CFrame.new(0, 0.7, 0), "#FFFFFF")
-		neon(folder, `IncubatorRing{k}`, Vector3.new(5.6, 0.3, 5.6), c * CFrame.new(0, 1.45, 0), "#7CE0FF")
-		Blocks.ball(open, `IncubatorDome{k}`, 5, c * CFrame.new(0, 2.6, 0), "#BFEFFF", {
-			material = Enum.Material.Glass,
-			transparency = 0.55,
-			canCollide = false,
-		})
-		box(locked, `Covered{k}`, Vector3.new(5, 4.2, 5), c * CFrame.new(0, 2.1, 0), "#8A8D93", {
-			material = Enum.Material.Fabric,
-		})
-		local anchor =
-			box(open, `IncubatorLabel{k}`, Vector3.new(0.2, 0.2, 0.2), c * CFrame.new(0, 5.4, 0), "#FFFFFF", {
-				transparency = 1,
-				canCollide = false,
-			})
-		local gui =
-			Blocks.floating(anchor, { { text = "Extra incubator (pass)", color = "#FFD23F" } }, 5, 0.9, 0, 60)
-		gui.Enabled = false
-		table.insert(passLabels, gui)
-		table.insert(incubatorTops, c * CFrame.new(0, 1.6, 0))
-	end
-	-- open: trough and toy blocks
-	box(
-		open,
-		"Trough",
-		Vector3.new(10, 1.4, 3),
-		origin * CFrame.new(-20, FLOOR_TOP + 0.7, N.zFront + 6),
-		"#A9743F",
-		{
-			material = Enum.Material.WoodPlanks,
-		}
-	)
-	box(
-		open,
-		"TroughFood",
-		Vector3.new(9, 0.4, 2.2),
-		origin * CFrame.new(-20, FLOOR_TOP + 1.5, N.zFront + 6),
-		"#F2D06B"
-	)
-	for k, color in { "#FF4F7B", "#2F8CFF", "#FFD23F" } do
-		box(
-			open,
-			"ToyBlock",
-			Vector3.new(2, 2, 2),
-			origin
-				* CFrame.new(20 + (k - 2) * 2.4, FLOOR_TOP + 1, N.zFront + 5)
-				* CFrame.Angles(0, k * 0.4, 0),
-			color,
-			{
-				studs = true,
-			}
-		)
-	end
-	locked.Parent = folder
-	return {
-		door = doorPart,
-		locked = locked,
-		open = open,
-		priceLabel = lockLabels[2],
-		incubatorTops = incubatorTops,
-		passLabels = passLabels,
-		pen = origin * CFrame.new(0, FLOOR_TOP, N.penZ),
-	}
+-- The drum of a rolled-up shutter across an opening. `cf` = middle of the opening at floor level.
+local function shutterDrum(parent: Instance, cf: CFrame, width: number, height: number)
+	box(parent, "ShutterDrum", Vector3.new(width, 1.8, 1.8), cf * CFrame.new(0, height - 0.4, 0), "#C9CDD6", {
+		canCollide = false,
+	})
 end
 
 local function buildPlot(index: number, world: Folder): PlotRefs
@@ -426,6 +235,14 @@ local function buildPlot(index: number, world: Folder): PlotRefs
 	for _, side in { -1, 1 } do
 		wall(origin, walls, accent, side * hw, -hd, side * hw, exit.zMin)
 		wall(origin, walls, accent, side * hw, exit.zMax, side * hw, hd)
+		shutterDrum(
+			walls,
+			origin
+				* CFrame.new(side * hw, FLOOR_TOP, (exit.zMin + exit.zMax) / 2)
+				* CFrame.Angles(0, math.rad(90), 0),
+			exit.zMax - exit.zMin - 0.4,
+			10
+		)
 		for _, z in { exit.zMin, exit.zMax } do
 			neon(
 				walls,
@@ -448,8 +265,8 @@ local function buildPlot(index: number, world: Folder): PlotRefs
 		neon(
 			walls,
 			"GateNeon",
-			Vector3.new(0.4, L.WALL_HEIGHT + 2, 3.2),
-			origin * CFrame.new(side * (g + 1.5) - side * 1.6, FLOOR_TOP + (L.WALL_HEIGHT + 2) / 2, -hd),
+			Vector3.new(0.4, L.WALL_HEIGHT, 3.2),
+			origin * CFrame.new(side * (g + 1.5) - side * 1.6, FLOOR_TOP + L.WALL_HEIGHT / 2, -hd),
 			accent
 		)
 	end
@@ -466,40 +283,64 @@ local function buildPlot(index: number, world: Folder): PlotRefs
 	local signLabel =
 		Blocks.surface(beam, Enum.NormalId.Front, { { text = "FREE BASE", color = "#FFFFFF" } })[1]
 
+	shutterDrum(walls, origin * CFrame.new(0, FLOOR_TOP, -hd), L.GATE.width, L.WALL_HEIGHT)
+
+	-- shutter button by the gate, steal pad on the right
+	local sb = L.SHUTTER_BUTTON
+	box(
+		model,
+		"ButtonPost",
+		Vector3.new(1.2, 3, 1.2),
+		origin * CFrame.new(sb.x, FLOOR_TOP + 1.5, sb.z),
+		Blocks.BUILDING_DARK
+	)
+	neon(
+		model,
+		"ShutterButton",
+		Vector3.new(1.6, 0.6, 1.6),
+		origin * CFrame.new(sb.x, FLOOR_TOP + 3.3, sb.z),
+		"#FF3B3B"
+	)
+	local sp = L.STEAL_PAD
+	local pad = origin * CFrame.new(sp.x, FLOOR_TOP, sp.z)
+	cyl(model, "StealPadRing", sp.diameter + 1, 0.3, pad * CFrame.new(0, 0.15, 0), "#FFFFFF")
+	local stealPad = cyl(model, "StealPad", sp.diameter, 0.4, pad * CFrame.new(0, 0.2, 0), "#FF4FD8", {
+		material = Enum.Material.Neon,
+	})
+	Blocks.floating(stealPad, {
+		{ text = "STEAL PAD", color = "#FF8FE5" },
+		{ text = "coming soon", color = "#FFFFFF", weight = 0.55 },
+	}, 7, 1.3, 4, 70)
+
 	-- pedestals: round, with a neon rim in the occupant's rarity colour
 	local pedFolder = Parts.folder("Pedestals", model)
 	local pedestals: { BasePart } = {}
+	local lockLabels: { [number]: BillboardGui } = {}
 	for slot, def in L.SLOTS do
-		local locked = def.tier > 0
 		local p = cyl(
 			pedFolder,
 			`Slot{slot}`,
 			L.PEDESTAL_SIZE,
 			L.PEDESTAL_HEIGHT,
 			origin * CFrame.new(def.x, FLOOR_TOP + L.PEDESTAL_HEIGHT / 2, def.z),
-			if locked then "#6E717A" else "#D8D8DC",
-			{
-				transparency = if locked then 0.5 else 0,
-			}
+			"#D8D8DC"
 		)
 		p:SetAttribute("Slot", slot)
-		p:SetAttribute("Tier", def.tier)
-		local rim = cyl(
+		cyl(
 			p,
 			"Rim",
 			L.PEDESTAL_SIZE + 0.4,
 			0.3,
 			origin * CFrame.new(def.x, FLOOR_TOP + 0.2, def.z),
-			if locked then "#4A4D55" else accent,
-			{
-				material = Enum.Material.Neon,
-				canCollide = false,
-				transparency = if locked then 0.6 else 0.2,
-			}
+			accent,
+			{ material = Enum.Material.Neon, canCollide = false }
 		)
-		rim:SetAttribute("Slot", slot)
-		if locked then
-			Parts.billboard(p, 2.5, { `🔒 Extra Slots {string.rep("I", def.tier)}` }, Vector2.new(6, 1))
+		if slot > Config.Game.START_SLOTS then
+			-- short range: you read these inside a base, not across the map
+			lockLabels[slot] = Blocks.floating(p, {
+				{ text = "🔒 Rebirth", color = "#D9B3FF" },
+				{ text = `or +{Config.Products.EXTRA_PEDESTALS} pass`, color = "#FFFFFF", weight = 0.8 },
+			}, 6, 0.95, 3.2, 45)
 		end
 		pedestals[slot] = p
 	end
@@ -513,26 +354,29 @@ local function buildPlot(index: number, world: Folder): PlotRefs
 		"#FFD23F"
 	)
 	collector.CanCollide = true
-	local _, collectorLabels = Parts.billboard(collector, 4, { "$0" }, Vector2.new(7, 1.8))
-	collectorLabels[1].TextColor3 = Color3.fromHex("#7CFF9B")
-	Parts.billboard(collector, 2.2, { "COLLECT" }, Vector2.new(5, 1))
+	local _, collectorLabels = Blocks.floating(collector, {
+		{ text = "$0", color = "#7CFF9B" },
+		{ text = "COLLECT", color = "#FFFFFF", weight = 0.7 },
+	}, 7, 1.4, 3.6, 120)
 
-	local nursery = buildNursery(origin, model)
 	local brainrots = Parts.folder("Brainrots", model)
 	model.PrimaryPart = model:FindFirstChild("Floor") :: BasePart
 	model.Parent = world
 
-	return {
+	local refs: PlotRefs = {
 		index = index,
+		accent = accent,
 		model = model,
 		origin = origin,
 		pedestals = pedestals,
+		lockLabels = lockLabels,
 		collector = collector,
 		collectorLabel = collectorLabels[1],
 		brainrots = brainrots,
 		signLabel = signLabel,
-		nursery = nursery,
 	}
+	Builder.showPedestals(refs, Config.Game.START_SLOTS)
+	return refs
 end
 
 -- Escape lanes: obby tiles + a jump pad in an arc between each pair of neighbouring bases' side exits.
@@ -603,29 +447,22 @@ function Builder.gateCFrame(refs: PlotRefs): CFrame
 	return Builder.at(refs.origin, 0, FLOOR_TOP, L.GATE.z - 4)
 end
 
--- Pedestal rim (lights up in the occupant's rarity colour).
-function Builder.rim(refs: PlotRefs, slot: number): BasePart?
-	return refs.pedestals[slot] and refs.pedestals[slot]:FindFirstChild("Rim") :: BasePart?
-end
-
--- Shows the nursery as locked (bars, covered incubators, price) or open, and which incubators need a pass.
-function Builder.setNursery(refs: PlotRefs, unlocked: boolean, usableIncubators: number, priceText: string)
-	local n = refs.nursery
-	local folder = refs.model:FindFirstChild("Nursery")
-	n.locked.Parent = if unlocked then nil else folder
-	n.open.Parent = if unlocked then folder else nil
-	n.priceLabel.Text = priceText
-	for k, gui in n.passLabels do
-		gui.Enabled = unlocked and k > usableIncubators
+-- Shows the first `unlocked` pedestals as open (white, rim in `rimColor` or the base's colour) and the rest as locked.
+-- `rimColor(slot)` = hex of what stands there, nil when empty.
+function Builder.showPedestals(refs: PlotRefs, unlocked: number, rimColor: ((slot: number) -> string?)?)
+	for slot, p in refs.pedestals do
+		local open = slot <= unlocked
+		p.Color = Color3.fromHex(if open then "#D8D8DC" else "#6E717A")
+		p.Transparency = if open then 0 else 0.5
+		local rim = p:FindFirstChild("Rim") :: BasePart
+		local occupant = if rimColor then rimColor(slot) else nil
+		rim.Color = Color3.fromHex(if open then occupant or refs.accent else "#4A4D55")
+		rim.Transparency = if open then 0.2 else 0.6
+		local label = refs.lockLabels[slot]
+		if label then
+			label.Enabled = not open
+		end
 	end
-end
-
--- A spot in the pen for the k-th nursery brainrot (spread out on the pink floor).
-function Builder.penSpot(refs: PlotRefs, k: number): CFrame
-	local cols = 5
-	local col = (k - 1) % cols
-	local row = (k - 1) // cols
-	return refs.nursery.pen * CFrame.new(-20 + col * 10, 0, -4 + row * 6)
 end
 
 return Builder

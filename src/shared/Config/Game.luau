@@ -1,73 +1,35 @@
 --!strict
--- Core tunables from the design spec (§8). All balance numbers live in Config; never hard-code them in logic.
+-- Core tunables from the design doc. All balance numbers live in Config; never hard-code them in logic.
 -- Times are in seconds unless the name says otherwise.
 
 local Game = {
-	-- Cycle
-	DAY_LENGTH = 480,
-	DUSK = 20,
+	-- Day/night (one in-game day = both = 14 minutes)
+	DAY_LENGTH = 600,
 	NIGHT_LENGTH = 240,
-	DAWN_VOTE = 30,
 
 	-- Economy
 	START_CASH = 100,
-	START_SLOTS = 8,
-	MAX_SLOTS = 14, -- START_SLOTS + 3 Extra Slot passes x 2
-	BASE_INCOME_PER_SEC = 1, -- multiplied by species factor, rarity and mutation
+	START_SLOTS = 10, -- pedestals open from the start
+	MAX_SLOTS = 16, -- the rest open with the +4 Pedestals pass and one per rebirth
+	INCOME_TICK_SECONDS = 1,
 	OFFLINE_RATE = 0.25,
 	OFFLINE_CAP_HOURS = 4,
+	COLLECT_RADIUS = 7, -- how close (studs, horizontal) you must be to your collector pad
+	-- Brainrots that don't fit on a pedestal wait in storage. Your best earners always stand on the pedestals
+	-- (Logic/Slots); stored ones earn nothing and never get hungry.
+	STORAGE_SLOTS = 50,
 
-	-- Escape run
-	ESCAPE_BASE_SPEED = 10,
-	ESCAPE_SPEED_PER_SEC = 1,
-	ESCAPE_SPEED_CAP = 32,
-
-	-- Loyalty (gain/decay, timers and the runaway/return rules live in Config/Loyalty, D39)
-	LOYALTY_MAX = 100,
-	NIGHT_DEFENCE_LOYALTY = 10,
-	LOYALTY_SPEED_DIVISOR = 200, -- carry speed while stealing (Phase 3)
-	CARRY_SPEED_FLOOR = 0.5,
-	ROGUE_THRESHOLD = 10,
-	ROGUE_TIME_MIN = 30,
-
-	-- Rotter
-	ROTTER_MIN_PLAYERS = 5,
-	ROTTER_CASH_PENALTY = 0.15,
-
-	-- Gate / shield
-	GATE_CLOSE_SECONDS = 15,
-	GATE_COOLDOWN = 90,
-	SHIELD_POST_COOLDOWN = 120,
-
-	-- Server
-	MAX_PLAYERS = 12, -- one per base (D38)
-
-	-- Vertical slice: auto-claim a base on join, freeze the clock at midday (N toggles Day/Night in Studio),
-	-- boosted variant odds, and only characters that have models spawn. Set false once the slice is approved.
-	VERTICAL_SLICE = true,
-	REQUIRE_BUILT_MODELS = true, -- only characters with a model can spawn (others wait for art)
-	STUDIO_DEV_CASH = 1_000_000, -- Studio only (separate DataStore): top cash up to this on join
-
-	-- Joining / plots
+	-- Bases: one per player, claimed on join, next to a friend if possible
 	PLOT_COUNT = 12,
-	PLOT_PICK_SECONDS = 10, -- auto-assign (next to a friend if possible) if the player hasn't picked
-	NIGHT_JOIN_SHIELD = true, -- PROPOSED (Q11): a base claimed at night is shielded until dawn
+
+	-- The Bonk Bat (how far it reaches a runaway is in Config/Loyalty)
+	BONK_COOLDOWN = 0.6,
 
 	-- Camera: third-person follow cam with a zoom-out cap so players can't scout the whole map
 	CAMERA_MIN_ZOOM = 6,
 	CAMERA_MAX_ZOOM = 38,
 
-	-- Storage for brainrots that don't fit on a pedestal (hatched while the base is full)
-	STORAGE_SLOTS = 20,
-
-	-- Collecting cash: how close (studs, horizontal) the player must be to their collector pad
-	COLLECT_RADIUS = 7,
-	INCOME_TICK_SECONDS = 1,
-
-	-- Escape run (Phase 3)
-	HUB_SHORTCUT_RESETS_SPEED = true, -- cutting through the hub resets the +1 stack to base speed
-	HUB_SHORTCUT_ALERTS_OWNER = true, -- the carried brainrot glows and its owner is told
-	LANE_EXITS_SEAL_AT_DUSK = true, -- and ferals only walk on open ground
+	STUDIO_TEST_CASH = 10_000_000, -- Studio only: what the "DEV: +$10M" button gives
 }
 
 return table.freeze(Game)

@@ -5,7 +5,7 @@ local Harness = require("./Harness")
 local describe, it, expect = Harness.describe, Harness.it, Harness.expect
 
 local Config = require("../src/shared/Config")
-local EvilBolts = require("../src/shared/World/EvilBolts")
+local DarkBolts = require("../src/shared/World/DarkBolts")
 local Kit = require("../src/shared/World/Models/Kit")
 local VariantLook = require("../src/shared/World/VariantLook")
 
@@ -48,7 +48,7 @@ local function checkContract(model: Model)
 			end
 		end
 	end
-	-- the Evil variant needs eyes to turn red
+	-- the Dark mutation needs eyes to turn red
 	expect(eyes >= 2).to.equal(true)
 	expect(pupils >= 2).to.equal(true)
 end
@@ -121,8 +121,8 @@ describe("Character models", function()
 	end)
 end)
 
-describe("Variant looks (D36)", function()
-	local build = require("../src/shared/World/Models/Characters/tung_tung_tung_sahur") :: any
+describe("Mutation looks (D36, D41)", function()
+	local build = require("../src/shared/World/Models/Characters/toastronaut") :: any
 
 	it("Rainbow splits the body into every band, top band first", function()
 		local model = build() :: Model
@@ -153,33 +153,58 @@ describe("Variant looks (D36)", function()
 		expect(VariantLook.rainbowColor(#bands - 1, 1)).to.equal(Color3.fromHex(bands[1]))
 	end)
 
-	it("Evil is black with glowing red eyes", function()
+	it("Gold turns the body gold and leaves the face alone", function()
 		local model = build() :: Model
-		VariantLook.apply(model, "Evil")
+		local before: { [BasePart]: Color3 } = {}
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") then
+				before[d] = d.Color
+			end
+		end
+		VariantLook.apply(model, "Gold")
+		local shades: { [string]: boolean } = {}
+		for _, hex in Config.Variants.GOLD_SHADES do
+			shades[Color3.fromHex(hex):ToHex()] = true
+		end
+		local golden = 0
+		for d, colour in before do
+			local role = d:GetAttribute("Role")
+			if role == "eye" or role == "pupil" then
+				expect(d.Color).to.equal(colour)
+			elseif shades[d.Color:ToHex()] then
+				golden += 1
+			end
+		end
+		expect(golden > 10).to.equal(true)
+	end)
+
+	it("Dark is black with glowing red eyes", function()
+		local model = build() :: Model
+		VariantLook.apply(model, "Dark")
 		for _, d in model:GetDescendants() do
 			if d:IsA("BasePart") and d.Name ~= "Root" then
 				local role = d:GetAttribute("Role")
 				if role == "eye" then
 					expect(d.Material).to.equal(Enum.Material.Neon)
-					expect(d.Color).to.equal(Color3.fromHex(Config.Variants.EVIL_EYE_COLOR))
+					expect(d.Color).to.equal(Color3.fromHex(Config.Variants.DARK_EYE_COLOR))
 				elseif role ~= "pupil" then
 					local c = d.Color
-					expect(c.R + c.G + c.B < 0.35).to.equal(true) -- darkest EVIL_PALETTE shades
+					expect(c.R + c.G + c.B < 0.35).to.equal(true) -- darkest DARK_PALETTE shades
 				end
 			end
 		end
 	end)
 
-	it("Evil lightning stays close around the model", function()
+	it("Dark lightning stays close around the model", function()
 		local seed = 1
 		local function rng(): number
 			seed = (seed * 48271) % 2147483647
 			return seed / 2147483647
 		end
 		local size = Vector3.new(3, 6, 3)
-		local segs = EvilBolts.strike(rng, size, Config.Variants.EVIL_BOLTS)
+		local segs = DarkBolts.strike(rng, size, Config.Variants.DARK_BOLTS)
 		expect(#segs > 0).to.equal(true)
-		expect(#segs <= EvilBolts.maxSegments(Config.Variants.EVIL_BOLTS)).to.equal(true)
+		expect(#segs <= DarkBolts.maxSegments(Config.Variants.DARK_BOLTS)).to.equal(true)
 		for _, s in segs do
 			expect(s.length > 0).to.equal(true)
 			local p = s.cframe.Position

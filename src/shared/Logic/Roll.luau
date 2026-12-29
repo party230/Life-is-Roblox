@@ -1,6 +1,6 @@
 --!strict
--- RNG for new brainrots: rarity -> character -> variant. The RNG is injected for seeded tests.
--- Only spawnable characters can roll (not disabled, and modelled while REQUIRE_BUILT_MODELS is on).
+-- RNG for new brainrots: rarity, character and mutation are three separate rolls (any character can come at any
+-- rarity). The RNG is injected for seeded tests.
 
 local Config = require("../Config")
 local Catalog = require("./Catalog")
@@ -12,62 +12,49 @@ export type Rng = WeightedRandom.Rng
 
 local Roll = {}
 
--- `luck` multiplies the weight of Rare and above (1 = no boost). Rarities with nothing spawnable are skipped.
-function Roll.rarity(weights: { [string]: number }, rng: Rng, luck: number?): string?
-	local boosted: { [string]: number } = {}
-	local mult = luck or 1
-	for id, w in Catalog.filterWeights(weights) do
-		local def = Config.Rarities.byId[id]
-		boosted[id] = if def and def.order >= 3 then w * mult else w
+local function weightsOf(list: { { id: string, weight: number } }): { [string]: number }
+	local w: { [string]: number } = {}
+	for _, def in list do
+		w[def.id] = def.weight
 	end
-	return WeightedRandom.pickKey(boosted, rng)
+	return w
 end
 
-local function pick<T>(list: { T }, rng: Rng): T?
+local RARITY_WEIGHTS = weightsOf(Config.Rarities.list :: any)
+local VARIANT_WEIGHTS = weightsOf(Config.Variants.list :: any)
+
+function Roll.rarity(rng: Rng): Types.RarityId
+	return (WeightedRandom.pickKey(RARITY_WEIGHTS, rng) or "Common") :: Types.RarityId
+end
+
+function Roll.variant(rng: Rng): Types.VariantId
+	return (WeightedRandom.pickKey(VARIANT_WEIGHTS, rng) or "Normal") :: Types.VariantId
+end
+
+-- Any spawnable character, equally likely. nil if nothing can spawn.
+function Roll.species(rng: Rng): string?
+	local list = Catalog.spawnable()
 	if #list == 0 then
 		return nil
 	end
-	return list[math.clamp(math.floor(rng() * #list) + 1, 1, #list)]
+	return list[math.clamp(math.floor(rng() * #list) + 1, 1, #list)].id
 end
 
-function Roll.species(rarity: string, rng: Rng): string?
-	local def = pick(Catalog.spawnable(rarity), rng)
-	return if def then def.id else nil
-end
-
--- Any spawnable character, uniformly (vertical slice carpet).
-function Roll.anySpecies(rng: Rng): string?
-	local def = pick(Catalog.spawnable(), rng)
-	return if def then def.id else nil
-end
-
-function Roll.variant(rng: Rng, weights: { [string]: number }?): Types.VariantId
-	local w: { [string]: number } = {}
-	if weights then
-		w = weights
-	else
-		for _, v in Config.Variants.list do
-			w[v.id] = v.weight
-		end
-	end
-	return (WeightedRandom.pickKey(w, rng) or "Normal") :: Types.VariantId
-end
-
--- Builds a fresh, unstolen brainrot record (an Adult with the minimum runaway timer and starting loyalty).
+-- Builds a fresh, unstolen brainrot record (the minimum runaway timer and starting loyalty).
 function Roll.newBrainrot(
 	id: string,
 	speciesId: string,
+	rarity: Types.RarityId,
 	variant: Types.VariantId,
 	ownerUserId: number,
 	now: number
 ): Types.Brainrot
-	local species = Config.Species.byId[speciesId]
 	return {
 		id = id,
 		speciesId = speciesId,
-		rarity = species.rarity,
+		rarity = rarity,
 		variant = variant,
-		incomePerSec = Income.perSec(speciesId, variant, species.rarity),
+		incomePerSec = Income.perSec(rarity, variant),
 		ownerUserId = ownerUserId,
 		originalOwnerUserId = nil,
 		loyalty = Config.Loyalty.START,
@@ -81,8 +68,6 @@ function Roll.newBrainrot(
 		timerFullDays = Config.Loyalty.TIMER_MIN_DAYS,
 		leaving = false,
 		sinceFedDays = 0,
-		growth = Config.Nursery.ADULT_GROWTH, -- bought brainrots are Adults; hatching sets 0 (Baby)
-		inNursery = false,
 	}
 end
 

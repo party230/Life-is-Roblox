@@ -38,10 +38,10 @@ function Models.has(modelKey: string?): boolean
 	return modelKey ~= nil and (builders[modelKey] ~= nil or meshTemplate(modelKey) ~= nil)
 end
 
--- Builds the base (Normal) model for a stored brainrot. Disabled, removed or unbuilt characters
--- become their rarity's mystery crate.
+-- Builds the base (Normal) model for a brainrot. Disabled, removed or unbuilt characters become a mystery crate in
+-- the brainrot's rarity colour.
 function Models.build(speciesId: string, rarity: string): Model
-	local def = Catalog.resolve(speciesId, rarity)
+	local def = Catalog.resolve(speciesId)
 	local builder = if def.model then builders[def.model] else nil
 	local template = if def.model then meshTemplate(def.model) else nil
 	local model
@@ -51,11 +51,11 @@ function Models.build(speciesId: string, rarity: string): Model
 	elseif real and template then
 		model = Kit.adopt(template:Clone())
 	else
-		model = Placeholder(Config.Rarities.byId[def.rarity].color)
+		model = Placeholder((Config.Rarities.byId[rarity] or Config.Rarities.byId.Common).color)
 	end
 	model.Name = def.displayName
 	model:SetAttribute("SpeciesId", def.id)
-	model:SetAttribute("Rarity", def.rarity)
+	model:SetAttribute("Rarity", rarity)
 	return model
 end
 

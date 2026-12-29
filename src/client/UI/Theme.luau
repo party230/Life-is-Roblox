@@ -30,12 +30,10 @@ local Theme = {
 	display = Font.fromEnum(Enum.Font.FredokaOne),
 	body = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.Bold),
 
-	-- Cycle bar segment colours: Day, Dusk, Night, DawnVote
+	-- Cycle bar segment colours
 	cycleColors = {
 		Day = Color3.fromHex("#FFD23F"),
-		Dusk = Color3.fromHex("#FF8A3D"),
 		Night = Color3.fromHex("#5B5FC7"),
-		DawnVote = Color3.fromHex("#FF5C8A"),
 	},
 }
 

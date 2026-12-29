@@ -2,6 +2,8 @@
 -- Props for the space between the hub and the bases (D38: "big but never empty"): voxel trees, bushes, rocks,
 -- flower beds, lamp posts, benches, blocky stand-in NPCs and six landmark types. Deterministic (seeded).
 
+local CollectionService = game:GetService("CollectionService")
+
 local Blocks = require(script.Parent.Blocks)
 
 local Decor = {}
@@ -87,6 +89,7 @@ function Decor.rock(parent: Instance, pos: Vector3)
 	)
 end
 
+-- Lamps with a light also flicker at night (WorldAnimator, by the "FlickerLamp" tag).
 function Decor.lamp(parent: Instance, pos: Vector3, withLight: boolean)
 	box(parent, "LampPost", Vector3.new(0.8, 9, 0.8), CFrame.new(pos + Vector3.new(0, 4.5, 0)), "#2B2E35")
 	local head = neon(
@@ -103,6 +106,7 @@ function Decor.lamp(parent: Instance, pos: Vector3, withLight: boolean)
 		light.Range = 14
 		light.Shadows = false
 		light.Parent = head
+		CollectionService:AddTag(head, "FlickerLamp")
 	end
 end
 

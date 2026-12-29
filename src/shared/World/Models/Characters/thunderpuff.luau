@@ -1,8 +1,8 @@
 --!strict
 -- Thunderpuff (Electric, "Static Storm"): a grumpy floating storm cloud, puffed up like a pufferfish with
--- lightning-bolt spikes. DESIGN PROPOSAL (see toastronaut.luau).
+-- lightning-bolt spikes.
 
-local Kit = require("../../../../src/shared/World/Models/Kit")
+local Kit = require("../Kit")
 
 local CLOUD = "#6C6AD8"
 local CLOUD_LIGHT = "#9D9BF5"
@@ -14,20 +14,19 @@ return function(): Model
 	local V = Vector3.new
 
 	k:blob("Core", V(3.4, 2.9, 2.9), V(0, 2.5, 0), CLOUD)
-	for i, p in
-		{
-			{ V(-1.25, 2.0, 0.1), 1.9, CLOUD_DARK },
-			{ V(1.25, 2.0, 0.1), 1.9, CLOUD_DARK },
-			{ V(0, 1.6, 0.5), 1.8, CLOUD_DARK },
-			{ V(-1.15, 3.15, 0.15), 1.9, CLOUD },
-			{ V(1.2, 3.2, 0.1), 1.8, CLOUD },
-			{ V(-0.45, 3.75, 0.05), 1.7, CLOUD_LIGHT },
-			{ V(0.65, 3.65, 0.25), 1.6, CLOUD_LIGHT },
-			{ V(0, 2.8, 1.2), 2.0, CLOUD },
-		}
-	do
-		local d = p[2] :: number
-		k:blob(`Puff{i}`, V(d, d * 0.92, d), p[1] :: Vector3, p[3] :: string)
+	local puffs: { { any } } = {
+		{ V(-1.25, 2.0, 0.1), 1.9, CLOUD_DARK },
+		{ V(1.25, 2.0, 0.1), 1.9, CLOUD_DARK },
+		{ V(0, 1.6, 0.5), 1.8, CLOUD_DARK },
+		{ V(-1.15, 3.15, 0.15), 1.9, CLOUD },
+		{ V(1.2, 3.2, 0.1), 1.8, CLOUD },
+		{ V(-0.45, 3.75, 0.05), 1.7, CLOUD_LIGHT },
+		{ V(0.65, 3.65, 0.25), 1.6, CLOUD_LIGHT },
+		{ V(0, 2.8, 1.2), 2.0, CLOUD },
+	}
+	for i, p in puffs do
+		local d = p[2]
+		k:blob(`Puff{i}`, V(d, d * 0.92, d), p[1], p[3])
 	end
 
 	-- a lightning spike: two offset boxes and a tip, pointing along `deg` in the XY plane

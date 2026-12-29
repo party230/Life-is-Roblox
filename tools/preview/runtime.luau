@@ -1,6 +1,6 @@
 --!nocheck
--- Headless Roblox stand-in for the preview tools (world.luau, design/*.luau): runs game modules in Lune and
--- dumps the resulting Workspace (parts, lights, BillboardGui / SurfaceGui text) as JSON for world.mjs.
+-- Headless Roblox stand-in for the preview tools (world.luau, design/*.luau) and tests/FakeServer.luau: runs game
+-- modules in Lune and dumps the resulting Workspace (parts, lights, BillboardGui / SurfaceGui text) as JSON for world.mjs.
 --
 -- A tiny module runtime stands in for Roblox: src/shared is mirrored as ModuleScripts under
 -- ReplicatedStorage.Shared so instance requires (require(ReplicatedStorage.Shared.X), require(script.Kit))
@@ -124,6 +124,7 @@ local function resolveFile(base)
 end
 
 local load
+local Runtime = {} -- Runtime.rewrite(source), if set, edits each module's source before it is compiled
 
 local function makeRequire(file)
 	local isInit = string.match(file, "/init%.luau$") ~= nil
@@ -161,7 +162,11 @@ function load(file)
 			return getfenv(0)[k]
 		end,
 	})
-	local chunk = luau.load(fs.readFile(file), { debugName = file, environment = env, injectGlobals = false })
+	local source = fs.readFile(file)
+	if Runtime.rewrite then
+		source = Runtime.rewrite(source)
+	end
+	local chunk = luau.load(source, { debugName = file, environment = env, injectGlobals = false })
 	local result = chunk()
 	cache[file] = result
 	return result
@@ -186,6 +191,8 @@ local function mirror(dir, name, parent)
 		local full = dir .. "/" .. entry
 		if fs.isDir(full) then
 			mirror(full, entry, node)
+		elseif entry == "init.server.luau" then
+			instOf[full] = node -- Rojo turns the folder into the Script
 		elseif string.match(entry, "%.luau$") and entry ~= "init.luau" then
 			local m = Instance.new("ModuleScript")
 			m.Name = string.gsub(entry, "%.luau$", "")
@@ -203,12 +210,17 @@ mirror("src/server", "Server", serverScripts)
 
 -- Helpers --------------------------------------------------------------------------------------------------
 
-local Runtime = {}
 Runtime.load = load
 Runtime.workspace = workspace
 Runtime.Random = Random
 Runtime.CFrame = CFrameShim
 Runtime.globals = globals
+Runtime.dataModel = dataModel
+
+-- Swaps a module for a stand-in (before anything requires it).
+function Runtime.fake(path, module)
+	cache[path] = module
+end
 
 -- Model:PivotTo, which uses the PrimaryPart's pivot (Root.CFrame * Root.PivotOffset) as Roblox does.
 function Runtime.place(model, cf)
@@ -246,18 +258,18 @@ function Runtime.scale(model, factor)
 	root.PivotOffset = CFrame.new(root.PivotOffset.Position * factor)
 end
 
--- One frozen strike of the Evil lightning (in game the client re-strikes it every few frames).
+-- One frozen strike of the Dark mutation's lightning (in game the client re-strikes it every few frames).
 function Runtime.lightning(model, rng)
-	if model:GetAttribute("Variant") ~= "Evil" then
+	if model:GetAttribute("Variant") ~= "Dark" then
 		return
 	end
 	local Config = load("src/shared/Config/init.luau")
-	local EvilBolts = load("src/shared/World/EvilBolts.luau")
+	local DarkBolts = load("src/shared/World/DarkBolts.luau")
 	local root = model.PrimaryPart
-	for _, seg in EvilBolts.strike(rng, root.Size, Config.Variants.EVIL_BOLTS) do
+	for _, seg in DarkBolts.strike(rng, root.Size, Config.Variants.DARK_BOLTS) do
 		local p = Instance.new("Part")
 		p.Material = Enum.Material.Neon
-		p.Color = Color3.fromHex(Config.Variants.EVIL_BOLT_COLOR)
+		p.Color = Color3.fromHex(Config.Variants.DARK_BOLT_COLOR)
 		p.Size = Vector3.new(0.09, 0.09, seg.length + 0.09)
 		p.CFrame = root.CFrame * seg.cframe
 		p.Parent = model

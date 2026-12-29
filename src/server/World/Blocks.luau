@@ -26,6 +26,10 @@ Blocks.BUILDING = "#3B3F47"
 Blocks.BUILDING_DARK = "#2B2E35"
 Blocks.WINDOW = "#111318"
 Blocks.INK = "#000000"
+Blocks.STONE = "#C9BFA8"
+Blocks.STONE_DARK = "#A79C84"
+Blocks.STONE_LIGHT = "#DDD5C2"
+Blocks.GOLD = "#FFC52E"
 
 local UP = CFrame.Angles(0, 0, math.rad(90)) -- stands a Roblox cylinder (axis X) upright
 Blocks.UP = UP
@@ -98,6 +102,15 @@ function Blocks.wedge(parent: Instance, name: string, size: Vector3, cf: CFrame,
 	return w
 end
 
+function Blocks.light(parent: Instance, color: string, range: number, brightness: number): PointLight
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromHex(color)
+	light.Range = range
+	light.Brightness = brightness
+	light.Parent = parent
+	return light
+end
+
 -- Point on the ground ring: angle in degrees (0 = +X, counter-clockwise seen from above toward +Z).
 function Blocks.polar(radius: number, deg: number, y: number?): Vector3
 	local a = math.rad(deg)
@@ -147,7 +160,7 @@ local function addLines(gui: Instance, lines: { Line }, stroke: number): { TextL
 	return out
 end
 
--- World-scaled floating label (size in studs) over `adornee`, e.g. "Egg Shop" over a stall.
+-- World-scaled floating label (size in studs) over `adornee`, e.g. "Food Shop" over a stall.
 function Blocks.floating(
 	adornee: BasePart,
 	lines: { Line },
@@ -170,6 +183,22 @@ function Blocks.floating(
 	local labels = addLines(gui, lines, 5)
 	gui.Parent = adornee
 	return gui, labels
+end
+
+-- A floating label at a point in the world (on an invisible anchor part).
+function Blocks.sign(
+	parent: Instance,
+	pos: Vector3,
+	lines: { Line },
+	width: number,
+	lineHeight: number,
+	maxDistance: number?
+): (BillboardGui, { TextLabel })
+	local anchor = Blocks.box(parent, "SignAnchor", Vector3.new(0.2, 0.2, 0.2), CFrame.new(pos), "#FFFFFF", {
+		transparency = 1,
+		canCollide = false,
+	})
+	return Blocks.floating(anchor, lines, width, lineHeight, 0, maxDistance)
 end
 
 -- Text painted on one face of a part (signs, boards).

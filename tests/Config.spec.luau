@@ -25,18 +25,18 @@ describe("Config", function()
 		end
 	end)
 
-	it("matches the spec's starting values", function()
+	it("matches the design doc's starting values", function()
 		local g = Config.Game
-		expect(g.DAY_LENGTH).to.equal(480)
-		expect(g.DUSK).to.equal(20)
+		expect(g.DAY_LENGTH).to.equal(600)
 		expect(g.NIGHT_LENGTH).to.equal(240)
-		expect(g.DAWN_VOTE).to.equal(30)
 		expect(g.START_CASH).to.equal(100)
-		expect(g.START_SLOTS).to.equal(8)
-		expect(g.ESCAPE_SPEED_CAP).to.equal(32)
-		expect(g.LOYALTY_SPEED_DIVISOR).to.equal(200)
-		expect(g.ROTTER_MIN_PLAYERS).to.equal(5)
-		expect(g.SHIELD_POST_COOLDOWN).to.equal(120)
+		expect(g.START_SLOTS).to.equal(10)
+		expect(g.MAX_SLOTS).to.equal(16)
+		expect(g.PLOT_COUNT).to.equal(12)
+		expect(Config.Shop.SPAWN_SECONDS).to.equal(4)
+		expect(Config.Shop.BELT_MAX_ITEMS).to.equal(12)
+		expect(Config.Shop.ESCAPED_PRICE_MULT).to.equal(0.6)
+		expect(#Config.Layout.BUY_POINTS).to.equal(2)
 	end)
 
 	it("is frozen", function()
@@ -45,59 +45,75 @@ describe("Config", function()
 		end).to.throw()
 	end)
 
-	it("has the 50-character roster with the requested rarity split", function()
-		expect(#Config.Species.list).to.equal(50)
-		local counts: { [string]: number } = {}
-		for _, s in Config.Species.list do
-			counts[s.rarity] = (counts[s.rarity] or 0) + 1
+	it("has the doc's rarity odds, prices and income", function()
+		local expected: { { any } } = {
+			{ "Common", 55, 100, 2 },
+			{ "Uncommon", 25, 750, 10 },
+			{ "Rare", 12, 5_000, 45 },
+			{ "Epic", 5, 40_000, 250 },
+			{ "Legendary", 2.2, 350_000, 1_600 },
+			{ "Mythic", 0.7, 3_000_000, 10_000 },
+			{ "Secret", 0.1, 25_000_000, 70_000 },
+		}
+		expect(#Config.Rarities.list).to.equal(#expected)
+		local total = 0
+		for i, row in expected do
+			local r = Config.Rarities.list[i]
+			expect(r.id).to.equal(row[1])
+			expect(r.weight).to.equal(row[2])
+			expect(r.price).to.equal(row[3])
+			expect(r.income).to.equal(row[4])
+			total += r.weight
 		end
-		expect(counts.Common).to.equal(10)
-		expect(counts.Uncommon).to.equal(9)
-		expect(counts.Rare).to.equal(9)
-		expect(counts.Epic).to.equal(8)
-		expect(counts.Legendary).to.equal(6)
-		expect(counts.Mythic).to.equal(5)
-		expect(counts.Secret).to.equal(3)
+		expect(total).to.be.near(100)
 	end)
 
-	it("has the 5 vertical-slice characters modelled", function()
-		for _, id in
-			{
-				"tralalero_tralala",
-				"tung_tung_tung_sahur",
-				"bombardiro_crocodilo",
-				"ballerina_cappuccina",
-				"brr_brr_patapim",
-			}
-		do
-			expect(Config.Species.byId[id].model).to.equal(id)
+	it("has the doc's mutations: odds and one multiplier for income and price", function()
+		local expected: { [string]: { number } } =
+			{ Normal = { 93.7, 1 }, Gold = { 5, 2 }, Rainbow = { 1, 4 }, Dark = { 0.3, 6 } }
+		expect(#Config.Variants.list).to.equal(4)
+		local total = 0
+		for id, row in expected do
+			local v = Config.Variants.byId[id]
+			expect(v.weight).to.equal(row[1])
+			expect(v.incomeMult).to.equal(row[2])
+			expect(v.priceMult).to.equal(row[2])
+			total += v.weight
+		end
+		expect(total).to.be.near(100)
+	end)
+
+	it("has the doc's six brainrots with their types and specials", function()
+		local expected: { [string]: { string } } = {
+			toastronaut = { "Toastronaut", "Electric", "Burnt Orbit" },
+			pickelbo = { "Pickelbo", "Water", "Brine Tsunami" },
+			mushmallow = { "Mushmallow", "Nature", "Spore Bomb" },
+			lampion = { "Lampion", "Fire", "Blinding Roar" },
+			teapotamus = { "Teapotamus", "Water", "Boiling Geyser" },
+			thunderpuff = { "Thunderpuff", "Electric", "Static Storm" },
+		}
+		expect(#Config.Species.list).to.equal(6)
+		for id, row in expected do
+			local s = Config.Species.byId[id]
+			expect(s.displayName).to.equal(row[1])
+			expect(s.element).to.equal(row[2])
+			expect(s.special).to.equal(row[3])
+			expect(s.model).to.equal(id)
 		end
 	end)
 
-	it("has Normal, Rainbow and Evil with the requested multipliers (D36)", function()
-		local v = Config.Variants.byId
-		expect(#Config.Variants.list).to.equal(3)
-		expect(v.Normal.incomeMult).to.equal(1)
-		expect(v.Rainbow.incomeMult).to.equal(4)
-		expect(v.Evil.incomeMult).to.equal(6)
-		expect(v.Evil.displayName).to.equal("Evil")
-		expect(v.Gold).to.equal(nil)
-		expect(v.Diamond).to.equal(nil)
-		expect(v.Dark).to.equal(nil)
-		-- Normal took over Gold's and Diamond's odds (82 + 11 + 5)
-		expect(v.Normal.weight).to.equal(98)
-	end)
-
-	it("lists every product from the monetisation table", function()
-		expect(#Config.Products.gamePasses).to.equal(10) -- + 3 Extra Incubator tiers (D39)
-		-- 14 - 2 Treat Packs + Nursery Unlock + 9 Robux foods x 2 bundles
-		expect(#Config.Products.devProducts).to.equal(31)
-		expect(Config.Products.productByKey.TreatPackSmall).to.equal(nil)
-		expect(Config.Products.productByKey.NurseryUnlock.robux).to.equal(99)
-		expect(Config.Products.productByKey.Food_gelato_5.robux).to.equal(9)
-		expect(Config.Products.productByKey.Food_nonna_1.robux).to.equal(2_985)
-		expect(Config.Products.passByKey.BondCollar.robux).to.equal(199)
-		expect(Config.Products.BOND_COLLAR_MAX_BRAINROTS).to.equal(2)
+	it("sells one +4 Pedestals pass and nothing for the removed nursery", function()
+		local P = Config.Products
+		expect(P.passByKey.ExtraPedestals.robux).to.equal(249)
+		expect(P.EXTRA_PEDESTALS).to.equal(4)
+		for _, key in { "ExtraSlots1", "ExtraIncubator1" } do
+			expect(P.passByKey[key]).to.equal(nil)
+		end
+		for _, key in { "NurseryUnlock", "InstantHatch", "GrowSkip" } do
+			expect(P.productByKey[key]).to.equal(nil)
+		end
+		expect(P.productByKey.Food_gelato_5.robux).to.equal(9)
+		expect(P.productByKey.Food_nonna_1.robux).to.equal(2_985)
 	end)
 
 	it("warns about placeholder product ids", function()
@@ -106,28 +122,34 @@ describe("Config", function()
 	end)
 
 	describe("Validate catches", function()
-		it("an unknown species rarity", function()
+		local function breaks(change: (any) -> ())
 			local broken = thaw(Config)
-			broken.Species.list[1].rarity = "Ultra"
+			change(broken)
 			expect(#Validate.run(broken).errors > 0).to.equal(true)
+		end
+
+		it("a rarity that costs less than the one below it", function()
+			breaks(function(c)
+				c.Rarities.list[3].price = 1
+			end)
 		end)
 
 		it("a non-snake_case species id", function()
-			local broken = thaw(Config)
-			broken.Species.list[1].id = "Bad Id"
-			expect(#Validate.run(broken).errors > 0).to.equal(true)
+			breaks(function(c)
+				c.Species.list[1].id = "Bad Id"
+			end)
 		end)
 
-		it("a carry speed divisor that could stop a carrier", function()
-			local broken = thaw(Config)
-			broken.Game.LOYALTY_SPEED_DIVISOR = 50
-			expect(#Validate.run(broken).errors > 0).to.equal(true)
+		it("a buy window that would put two brainrots on offer at once", function()
+			breaks(function(c)
+				c.Shop.BUY_WINDOW = 40
+			end)
 		end)
 
-		it("a wave outside the night", function()
-			local broken = thaw(Config)
-			broken.Waves.waves[1].at = 9999
-			expect(#Validate.run(broken).errors > 0).to.equal(true)
+		it("too few pedestals for the pass", function()
+			breaks(function(c)
+				c.Game.START_SLOTS = 14
+			end)
 		end)
 
 		it("duplicate real product ids", function()

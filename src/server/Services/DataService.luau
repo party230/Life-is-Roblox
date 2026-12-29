@@ -9,7 +9,6 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Cycle = require(Shared.Logic.Cycle)
 local Income = require(Shared.Logic.Income)
-local Nursery = require(Shared.Logic.Nursery)
 local Migrations = require(Shared.Data.Migrations)
 local Public = require(Shared.Data.Public)
 local Remotes = require(Shared.Remotes)
@@ -72,22 +71,14 @@ local function toSnapshot(player: Player, data: Types.PlayerData): Remotes.DataS
 	for _, b in data.brainrots do
 		table.insert(brainrots, Public.brainrot(b, slotById[b.id]))
 	end
-	local eggs: { Types.PublicEgg } = {}
-	for _, e in data.eggs do
-		table.insert(eggs, { id = e.id, eggId = e.eggId, readyAt = e.startedAt + e.hatchSeconds })
-	end
 	return {
 		cash = data.cash,
 		uncollectedCash = data.uncollectedCash,
 		incomePerSec = Income.basePerSec(data) * Entitlements.incomeMultiplier(player),
-		slotsUnlocked = Slots.unlockedCount(Entitlements.extraSlotTiers(player)),
+		slotsUnlocked = Slots.unlocked(Entitlements.bonusPedestals(player)),
 		storageCount = Slots.storageCount(data),
 		brainrots = brainrots,
-		eggs = eggs,
 		food = table.clone(data.food),
-		nurseryUnlocked = data.nurseryUnlocked,
-		nurseryPrice = Nursery.unlockPrice(data.stats.peakIncome),
-		incubators = Nursery.incubators(Entitlements.incubatorTiers(player)),
 		collarSlots = if Entitlements.hasBondCollar(player) then Config.Loyalty.COLLAR_MAX else 0,
 		dayLength = Cycle.length(),
 	}
@@ -115,9 +106,6 @@ local function onPlayerAdded(player: Player)
 	profile:Reconcile()
 
 	local ok, reason = Migrations.run(profile.Data :: any, Template.CURRENT_VERSION)
-	if RunService:IsStudio() and profile.Data.cash < Config.Game.STUDIO_DEV_CASH then
-		profile.Data.cash = Config.Game.STUDIO_DEV_CASH -- Studio-only store, see STORE_NAME
-	end
 	if not ok then
 		warn(`[DataService] {player.UserId}: {reason}`)
 		profile:EndSession()

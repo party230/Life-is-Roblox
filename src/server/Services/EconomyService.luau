@@ -95,7 +95,6 @@ local function onLoaded(player: Player, data: any)
 		b.running = nil -- a run is called off when its owner leaves; a save from mid-run earns again
 	end
 	Income.refresh(data)
-	Slots.sanitize(data, Entitlements.extraSlotTiers(player))
 	local now = os.time()
 	if data.lastOnlineAt > 0 then
 		local earned = Income.offline(
@@ -109,6 +108,10 @@ local function onLoaded(player: Player, data: any)
 		end
 	end
 	data.lastOnlineAt = now
+	-- after the offline earnings: the +4 Pedestals pass may not be known yet, and what it holds still earned
+	local unlocked = Slots.unlocked(Entitlements.bonusPedestals(player))
+	Slots.sanitize(data, unlocked)
+	Slots.fill(data, unlocked)
 end
 
 local function tick(dt: number)
@@ -118,7 +121,7 @@ local function tick(dt: number)
 		if data and BaseService.plotOf(player) then
 			local perSec = EconomyService.perSec(player)
 			data.uncollectedCash += perSec * dt
-			data.stats.peakIncome = math.max(data.stats.peakIncome, perSec) -- scales the nursery unlock price
+			data.stats.peakIncome = math.max(data.stats.peakIncome, perSec)
 			-- Kept fresh so a server crash can't double-count offline time on the next join.
 			data.lastOnlineAt = now
 			if Entitlements.hasAutoCollect(player) then

@@ -1,5 +1,5 @@
 --!strict
--- Owner-only overlay (D39): on the local player's own brainrots (in their base, on pedestals or in the nursery pen)
+-- Owner-only overlay (D39): on the local player's own brainrots (on their pedestals)
 -- adds the loyalty bar and the runaway-timer bar to the nameplate, raises its MaxDistance, and puts a local
 -- "Feed" ProximityPrompt on the model that opens the brainrot card. All of it is created on this client only,
 -- from this player's own snapshot: nothing here replicates and other players never see it.

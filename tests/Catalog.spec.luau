@@ -7,41 +7,32 @@ local Config = require("../src/shared/Config")
 
 describe("Catalog", function()
 	it("resolves enabled characters to themselves", function()
-		local def = Catalog.resolve("tralalero_tralala", "Mythic")
-		expect(def.id).to.equal("tralalero_tralala")
+		local def = Catalog.resolve("lampion")
+		expect(def.id).to.equal("lampion")
 		expect(Catalog.isPlaceholder(def)).to.equal(false)
 	end)
 
-	it("resolves unknown (removed) ids to the stored rarity's placeholder", function()
-		local def = Catalog.resolve("mugpup", "Common")
-		expect(def.id).to.equal("placeholder_common")
-		expect(def.rarity).to.equal("Common")
-		expect(Catalog.isPlaceholder(def)).to.equal(true)
-		expect(Catalog.resolve("gone", "Secret").rarity).to.equal("Secret")
+	it("resolves unknown (removed) ids to the placeholder", function()
+		expect(Catalog.isPlaceholder(Catalog.resolve("mugpup"))).to.equal(true)
 	end)
 
-	it("treats disabled characters as placeholders and never spawns them", function()
-		local disabled = table.clone(Config.Species.byId.tung_tung_tung_sahur) :: any
-		disabled.disabled = true
-		expect(Catalog.isSpawnable(disabled)).to.equal(false)
+	it("never spawns disabled or unbuilt characters", function()
+		local def = table.clone(Config.Species.byId.pickelbo) :: any
+		expect(Catalog.isSpawnable(def)).to.equal(true)
+		def.disabled = true
+		expect(Catalog.isSpawnable(def)).to.equal(false)
+		def.disabled = false
+		def.model = nil
+		expect(Catalog.isSpawnable(def)).to.equal(false)
 	end)
 
-	it("only spawns modelled characters while REQUIRE_BUILT_MODELS is on", function()
-		local spawnable = Catalog.spawnable()
-		if Config.Game.REQUIRE_BUILT_MODELS then
-			for _, def in spawnable do
-				expect(def.model).to.be.ok()
-			end
-			expect(#Catalog.spawnable("Common")).to.equal(0)
-		end
-		expect(#spawnable > 0).to.equal(true)
+	it("spawns all six characters", function()
+		expect(#Catalog.spawnable()).to.equal(6)
 	end)
 
-	it("drops empty rarities from roll weights", function()
-		local w = Catalog.filterWeights(Config.Shop.RARITY_WEIGHTS)
-		for rarity in w do
-			expect(#Catalog.spawnable(rarity) > 0).to.equal(true)
-		end
+	it("names a brainrot with its mutation", function()
+		expect(Catalog.fullName("thunderpuff", "Dark")).to.equal("Dark Thunderpuff")
+		expect(Catalog.fullName("thunderpuff", "Normal")).to.equal("Thunderpuff")
 	end)
 end)
 

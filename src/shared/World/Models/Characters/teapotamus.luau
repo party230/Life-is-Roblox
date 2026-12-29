@@ -1,8 +1,8 @@
 --!strict
 -- Teapotamus (Water, "Boiling Geyser"): a porcelain teapot with a hippo's head and legs: spout on one side,
--- handle on the other, lid on top, always steaming. DESIGN PROPOSAL (see toastronaut.luau).
+-- handle on the other, lid on top, always steaming.
 
-local Kit = require("../../../../src/shared/World/Models/Kit")
+local Kit = require("../Kit")
 
 local CHINA = "#F3F8FF"
 local BLUE = "#2F6FD0"

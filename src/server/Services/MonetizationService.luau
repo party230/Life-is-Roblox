@@ -1,6 +1,6 @@
 --!strict
--- MonetizationService (D39 subset; the full store is Phase 8): game-pass ownership feeding Entitlements, and an
--- idempotent ProcessReceipt for the v3 dev products (Nursery Unlock skip, Robux food bundles).
+-- Game-pass ownership feeding Entitlements, and an idempotent ProcessReceipt for the dev products that exist so far
+-- (Robux food bundles). The full store is build step 6.
 -- Rules (owner): nothing purchasable stops stealing, reveals other players' loyalty, or guarantees catching a
 -- runaway. Product ids in Config/Products are placeholders (0) until they're created in the Creator Dashboard.
 
@@ -12,9 +12,9 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Template = require(ReplicatedStorage.Shared.Data.Template)
 
 local Entitlements = require(script.Parent.Parent.Entitlements)
+local BrainrotService = require(script.Parent.BrainrotService)
 local DataService = require(script.Parent.DataService)
 local FoodService = require(script.Parent.FoodService)
-local NurseryService = require(script.Parent.NurseryService)
 
 local MonetizationService = {}
 
@@ -36,31 +36,16 @@ local function refreshPasses(player: Player)
 			passes[def.key] = ok and has == true
 		end
 	end
-	-- incubators / collar slots may have changed
-	NurseryService.refresh(player)
-	DataService.sendSnapshot(player)
-end
-
-local function countTiers(player: Player, keys: { string }): number
-	local n = 0
-	for _, key in keys do
-		if owns(player, key) then
-			n += 1
-		end
-	end
-	return n
+	BrainrotService.refresh(player)
 end
 
 -- Grants a dev product to a loaded player. Returns false if it can't be granted yet.
 local function grant(player: Player, key: string): boolean
-	if key == Config.Nursery.UNLOCK_ROBUX_PRODUCT then
-		return NurseryService.grantUnlock(player)
-	end
 	local foodId, bundle = string.match(key, "^Food_(.+)_(%d+)$")
 	if foodId and bundle then
 		return FoodService.grant(player, foodId, tonumber(bundle) :: number)
 	end
-	return false -- other products arrive with the full store (Phase 8)
+	return false -- other products arrive with the full store
 end
 
 local function processReceipt(receipt: any): Enum.ProductPurchaseDecision
@@ -93,20 +78,14 @@ end
 
 function MonetizationService.init()
 	Entitlements.setProvider({
-		extraSlotTiers = function(player)
-			return countTiers(player, { "ExtraSlots1", "ExtraSlots2", "ExtraSlots3" })
+		bonusPedestals = function(player)
+			return if owns(player, "ExtraPedestals") then P.EXTRA_PEDESTALS else 0
 		end,
 		incomeMultiplier = function(player)
 			return if owns(player, "DoubleIncome") then P.DOUBLE_INCOME_MULT else 1
 		end,
 		hasAutoCollect = function(player)
 			return owns(player, "AutoCollect")
-		end,
-		luck = function(_)
-			return 1
-		end,
-		incubatorTiers = function(player)
-			return countTiers(player, P.INCUBATOR_PASSES)
 		end,
 		hasBondCollar = function(player)
 			return owns(player, "BondCollar")
@@ -136,8 +115,7 @@ function MonetizationService.start()
 				passes[def.key] = true
 			end
 		end
-		NurseryService.refresh(player)
-		DataService.sendSnapshot(player)
+		BrainrotService.refresh(player)
 	end)
 end
 

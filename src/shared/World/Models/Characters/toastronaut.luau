@@ -1,8 +1,7 @@
 --!strict
 -- Toastronaut (Electric, "Burnt Orbit"): a slice of toast in a glass helmet, in a white space suit with a jetpack.
--- DESIGN PROPOSAL: moves to src/shared/World/Models/Characters once approved (only the Kit require changes).
 
-local Kit = require("../../../../src/shared/World/Models/Kit")
+local Kit = require("../Kit")
 
 local SUIT = "#F4F6FA"
 local SUIT_SHADE = "#C9D0DC"

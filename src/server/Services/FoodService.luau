@@ -1,7 +1,7 @@
 --!strict
 -- Food (D39): buy with cash at the hub Food Shop (Robux foods are granted by MonetizationService through `grant`),
--- keep it in your inventory, and feed it to your brainrots (pedestal / incubator prompt or the brainrot card).
--- Each feed stacks timer days (capped), loyalty and growth (Logic/Loyalty.feed). The Food Shop stays open at night:
+-- keep it in your inventory, and feed it to your brainrots (prompt on the pedestal).
+-- Each feed stacks timer days (capped) and loyalty (Logic/Loyalty.feed). The Food Shop stays open at night:
 -- feeding is how you stop a brainrot from leaving.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,7 +9,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local FoodShop = require(ReplicatedStorage.Shared.Logic.FoodShop)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
-local Growth = require(ReplicatedStorage.Shared.Logic.Growth)
 local Loyalty = require(ReplicatedStorage.Shared.Logic.Loyalty)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
@@ -84,19 +83,12 @@ function FoodService.feed(player: Player, brainrotId: string, foodId: string, qu
 		Remotes.Notify:fireClient(player, "warn", `You don't have {quantity}x {food.displayName}.`)
 		return false
 	end
-	local stageBefore = Growth.stage(b).id
 	local gained = Loyalty.feed(b, food, quantity, os.time())
-	BrainrotService.sync(player) -- rebuilds at a new size if it grew; clears the "leaving" fidget if saved
-	if Growth.stage(b).id ~= stageBefore then
-		Remotes.Notify:fireClient(player, "good", `Your brainrot grew into a {Growth.stage(b).id}!`)
-	end
+	BrainrotService.sync(player) -- clears the "leaving" fidget if this saved it
 	DataService.sendSnapshot(player)
 	local parts = { `+{Loyalty.formatDays(gained.days)} timer` }
 	if gained.loyalty > 0 then
 		table.insert(parts, `+{math.floor(gained.loyalty + 0.5)} loyalty`)
-	end
-	if gained.growth > 0 and stageBefore ~= "Adult" then
-		table.insert(parts, `+{math.floor(gained.growth + 0.5)} growth`)
 	end
 	Remotes.Notify:fireClient(
 		player,

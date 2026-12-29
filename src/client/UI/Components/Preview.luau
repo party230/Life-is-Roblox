@@ -1,5 +1,5 @@
 --!strict
--- 3D preview of a brainrot in a ViewportFrame (shop cards, inspect panel, hatch reveal).
+-- 3D preview of a brainrot in a ViewportFrame (shop cards).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -14,8 +14,7 @@ local function Preview(
 	speciesId: string,
 	rarity: string,
 	variant: string,
-	size: Vector2,
-	sleepy: boolean?
+	size: Vector2
 ): Instance
 	local model = Models.build(speciesId, rarity)
 	Variants.apply(model, variant)
@@ -31,7 +30,7 @@ local function Preview(
 	local viewport = scope:New("ViewportFrame")({
 		BackgroundTransparency = 1,
 		Size = UDim2.fromOffset(size.X, size.Y),
-		Ambient = if sleepy then Color3.fromRGB(90, 95, 140) else Color3.fromRGB(200, 200, 200),
+		Ambient = Color3.fromRGB(200, 200, 200),
 		LightColor = Color3.new(1, 1, 1),
 		LightDirection = Vector3.new(-1, -2, 1),
 		CurrentCamera = camera,

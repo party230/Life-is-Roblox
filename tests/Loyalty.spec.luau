@@ -1,10 +1,9 @@
 --!strict
--- Loyalty, runaway timer, growth and the stolen-return rule (D39).
+-- Loyalty, runaway timer and the stolen-return rule (D39).
 local Harness = require("./Harness")
 local describe, it, expect = Harness.describe, Harness.it, Harness.expect
 
 local Config = require("../src/shared/Config")
-local Growth = require("../src/shared/Logic/Growth")
 local Income = require("../src/shared/Logic/Income")
 local Loyalty = require("../src/shared/Logic/Loyalty")
 local Roll = require("../src/shared/Logic/Roll")
@@ -13,7 +12,7 @@ local C = Config.Loyalty
 local food = Config.Food.byId
 
 local function fresh()
-	return Roll.newBrainrot("id1", "brr_brr_patapim", "Normal", 42, 1000)
+	return Roll.newBrainrot("id1", "lampion", "Rare", "Normal", 42, 1000)
 end
 
 describe("Runaway timer", function()
@@ -22,7 +21,7 @@ describe("Runaway timer", function()
 		expect(b.timerDays).to.equal(C.TIMER_MIN_DAYS)
 		expect(C.TIMER_MIN_DAYS).to.equal(2)
 		b.timerDays = 0.1
-		Loyalty.acquire(b, 7, 2000) -- bought by someone else off the carpet
+		Loyalty.acquire(b, 7, 2000) -- bought by someone else off the belt
 		expect(b.timerDays).to.equal(2)
 		expect(b.ownerUserId).to.equal(7)
 		b.timerDays = 0
@@ -106,13 +105,11 @@ describe("Loyalty", function()
 		expect(Loyalty.incomeMult(250)).to.be.near(2) -- clamped
 	end)
 
-	it("applies loyalty and growth stage to a brainrot's income", function()
-		local b = fresh() -- Rare x6, factor 1, loyalty 50, Adult
-		expect(Income.effective(b)).to.be.near(6)
+	it("applies loyalty to a brainrot's income", function()
+		local b = fresh() -- Rare: $45/s, loyalty 50
+		expect(Income.effective(b)).to.be.near(45)
 		b.loyalty = 100
-		expect(Income.effective(b)).to.be.near(12)
-		b.growth = 0 -- Baby x0.4
-		expect(Income.effective(b)).to.be.near(12 * 0.4)
+		expect(Income.effective(b)).to.be.near(90)
 	end)
 
 	it("stacks loyalty from feeding, up to the max", function()
@@ -187,36 +184,6 @@ describe("Runaway / return decision", function()
 		Loyalty.nightPassed(b)
 		expect(b.oldLoyalty).to.equal(75 - C.OLD_LOYALTY_DECAY_PER_NIGHT)
 		expect(Loyalty.nightDecision(b, true)).to.equal("stay") -- 65 < 70
-	end)
-end)
-
-describe("Growth", function()
-	it("grows Baby -> Teen -> Adult by points", function()
-		expect(Growth.stageFor(0).id).to.equal("Baby")
-		expect(Growth.stageFor(39).id).to.equal("Baby")
-		expect(Growth.stageFor(40).id).to.equal("Teen")
-		expect(Growth.stageFor(140).id).to.equal("Adult")
-		local nextStage, need = Growth.toNext(30)
-		expect((nextStage :: any).id).to.equal("Teen")
-		expect(need).to.equal(10)
-	end)
-
-	it("grows from food and slowly over time (passive trickle)", function()
-		local b = fresh()
-		b.growth = 0
-		Loyalty.feed(b, food.lasagna, 2, 0) -- +13 each
-		expect(b.growth).to.equal(26)
-		Growth.tick(b, 1) -- +1 per in-game hour
-		expect(b.growth).to.be.near(26 + 24)
-		expect(Growth.stage(b).id).to.equal("Teen")
-	end)
-
-	it("makes it an Adult instantly with Nonna's Secret Recipe, wherever it is", function()
-		local b = fresh()
-		b.growth = 3
-		Loyalty.feed(b, food.nonna, 1, 0)
-		expect(Growth.stage(b).id).to.equal("Adult")
-		expect(b.loyalty).to.equal(C.MAX)
 	end)
 end)
 

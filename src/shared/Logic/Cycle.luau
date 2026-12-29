@@ -1,5 +1,6 @@
 --!strict
--- Day/night clock. The server starts the clock once; everything else derives the phase from elapsed time.
+-- Day/night clock (design doc §2: a 10-minute day, a 4-minute night). The server starts the clock once; everything
+-- else derives the phase from elapsed time. Dawn is the moment a night ends.
 
 local Config = require("../Config")
 local Types = require("../Types")
@@ -13,53 +14,28 @@ export type PhaseInfo = {
 
 local Cycle = {}
 
-local function phases(): { { name: Types.CyclePhase, length: number } }
-	local g = Config.Game
-	return {
-		{ name = "Day", length = g.DAY_LENGTH },
-		{ name = "Dusk", length = g.DUSK },
-		{ name = "Night", length = g.NIGHT_LENGTH },
-		{ name = "DawnVote", length = g.DAWN_VOTE },
-	}
-end
+local DAY, NIGHT = Config.Game.DAY_LENGTH, Config.Game.NIGHT_LENGTH
 
 function Cycle.length(): number
-	local total = 0
-	for _, p in phases() do
-		total += p.length
-	end
-	return total
+	return DAY + NIGHT
 end
 
 function Cycle.at(elapsed: number): PhaseInfo
-	local total = Cycle.length()
+	local total = DAY + NIGHT
 	local t = math.max(0, elapsed)
 	local cycle = t // total
-	local into = t - cycle * total
-	local start = 0
-	for _, p in phases() do
-		if into < start + p.length then
-			return {
-				phase = p.name,
-				remaining = start + p.length - into,
-				cycle = cycle,
-				phaseStart = cycle * total + start,
-			}
-		end
-		start += p.length
+	local start = cycle * total
+	if t - start < DAY then
+		return { phase = "Day", remaining = start + DAY - t, cycle = cycle, phaseStart = start }
 	end
-	-- float edge: exactly at the end of the cycle
-	return {
-		phase = "Day",
-		remaining = Config.Game.DAY_LENGTH,
-		cycle = cycle + 1,
-		phaseStart = (cycle + 1) * total,
-	}
+	return { phase = "Night", remaining = start + total - t, cycle = cycle, phaseStart = start + DAY }
 end
 
--- Belt and egg shop are open in Day and Dusk; closed for Night and the dawn vote (approved Q1).
-function Cycle.shopOpen(phase: Types.CyclePhase): boolean
-	return phase == "Day" or phase == "Dusk"
+-- Elapsed time at which the given phase next starts (the Studio Day/Night switch jumps there).
+function Cycle.nextStart(elapsed: number, phase: Types.CyclePhase): number
+	local info = Cycle.at(elapsed)
+	local start = info.cycle * Cycle.length() + (if phase == "Night" then DAY else 0)
+	return if start > elapsed then start else start + Cycle.length()
 end
 
 return Cycle
