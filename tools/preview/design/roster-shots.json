@@ -1,0 +1,4 @@
+[
+  {"name": "design-roster", "mode": "day", "world": true, "camera": [0, 9, -40], "target": [0, 6.0, 0], "fov": 36, "width": 1600, "height": 700, "labelDistance": 120, "shadowRadius": 50},
+  {"name": "design-mutations", "mode": "day", "world": true, "camera": [200, 21, -46], "target": [200, 7.4, 8], "fov": 34, "labelDistance": 160, "shadowRadius": 60}
+]

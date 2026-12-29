@@ -1,0 +1,13 @@
+[
+  {"name": "design-map-topdown", "mode": "day", "world": true, "camera": [0, 900, 0], "target": [0, 0, 0], "ortho": 390, "width": 1600, "height": 1600, "mapLabels": true, "labelDistance": 0, "shadowRadius": 420},
+  {"name": "design-hub", "mode": "day", "world": true, "camera": [140, 72, 88], "target": [-14, 2, -8], "fov": 50, "labelDistance": 260, "shadowRadius": 170},
+  {"name": "design-conveyor", "mode": "day", "world": true, "camera": [-60, 12, 74], "target": [-8, 5.5, 44], "fov": 56, "labelDistance": 110, "shadowRadius": 110},
+  {"name": "design-colosseum", "mode": "day", "world": true, "camera": [-11, 27, -44], "target": [2, 13, 8], "fov": 70, "labelDistance": 80, "shadowRadius": 80},
+  {"name": "design-index", "mode": "day", "world": true, "camera": [-56, 12, 35], "target": [-82, 9.5, 46], "fov": 62, "labelDistance": 120, "shadowRadius": 90},
+  {"name": "design-base", "mode": "day", "camera": [26, 74, -60], "target": [0, 0, -1], "fov": 52, "labelDistance": 110},
+  {"name": "design-base-owner-view", "mode": "day", "camera": [-14, 11, -38], "target": [4, 4.5, 2], "fov": 64, "labelDistance": 62},
+  {"name": "design-steal", "mode": "day", "frame": "raidedBase", "camera": [-8, 8.5, -72], "target": [1.5, 6.5, -46], "fov": 56, "labelDistance": 80},
+  {"name": "design-shutter", "mode": "day", "frame": "lockedBase", "camera": [4, 10, -74], "target": [0, 8, -42], "fov": 62, "labelDistance": 120},
+  {"name": "design-night", "mode": "night", "world": true, "camera": [140, 58, 88], "target": [-14, 4, -8], "fov": 50, "labelDistance": 200, "shadowRadius": 170, "maxLights": 16},
+  {"name": "design-champion-statue", "mode": "day", "world": true, "camera": [-112, 11, -14], "target": [-66, 12, 4], "fov": 56, "labelDistance": 60, "shadowRadius": 90}
+]

@@ -299,3 +299,19 @@ Implementation choices:
 - **Bat:** each player's own copy is hooked (connections don't clone from the StarterPack template; the old
   swing never ran). A swing catches your runner within 8 studs in front of you.
 
+## v4 rebuild from the owner's design doc (design pending)
+
+**D40. v4 proposal (not built).** Images and plan are in `docs/DESIGN_V4.md`, awaiting feedback.
+- **Request:** "rebuild the game with these features but keep the world building style the same", with a design doc.
+- **Reading:** all of the doc's features, in the current meadow and studded-block style. The Haunted Mall setting is
+  left out. This is question 1 back to the owner.
+- **Overrides of earlier decisions, if approved:**
+  - Gold returns, and Evil is renamed Dark with the same look (was: Normal, Rainbow and Evil only).
+  - Six original brainrots replace the meme roster, and any brainrot can roll any rarity.
+  - The nursery, eggs, growth stages, Bond Collar, loyalty-based income and separate runaway timer are removed
+    (D38/D39).
+  - Paid shutters and paid scans are allowed (was: nothing sold may stop stealing or reveal loyalty).
+- **Changes proposed to the doc's numbers:** DEF fixed at 15 with a ×0.3 damage factor, a 60 s steal timer, 100 XP a
+  level with friendly battles. Reasons and figures are in `docs/DESIGN_V4.md`.
+- **Unconfirmed:** whether winner-takes-the-brainrot battles are allowed under Roblox's gambling rules.
+- **Status:** images and plan only. No game code changes until the owner approves.

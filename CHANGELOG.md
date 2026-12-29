@@ -1,5 +1,12 @@
 # Changelog
 
+## v4 design round (proposal, nothing built)
+
+- `docs/DESIGN_V4.md`: how the owner's design doc maps onto the current game, number fixes, defaults, questions.
+- World renders and 13 phone UI mockups in `assets/mockups/v4/`.
+- Six original brainrot models with Gold, Rainbow and Dark versions, in `tools/preview/design/` only.
+- Preview renderer: a Blood Moon sky, night-only props, and cut-out portraits.
+
 ## v3: bigger map, shared conveyor, food, loyalty + runaways, nursery (awaiting Studio feedback)
 
 - **Map:** 12 bases in a ring around a central hub (gate to carpet ≈ 12 s).

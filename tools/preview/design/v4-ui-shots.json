@@ -1,0 +1,8 @@
+[
+  {"name": "bg-battle", "mode": "day", "world": true, "camera": [-20.6, 9.6, -1.2], "target": [8, 5.2, 6.5], "fov": 50, "width": 1400, "height": 640, "labelDistance": 0, "shadowRadius": 70},
+  {"name": "bg-stands", "mode": "day", "world": true, "camera": [-9, 15, -34], "target": [1, 4.4, 4], "fov": 52, "width": 1400, "height": 640, "labelDistance": 0, "shadowRadius": 70},
+  {"name": "bg-hub", "mode": "day", "world": true, "camera": [-60, 12, 74], "target": [-8, 5.5, 44], "fov": 56, "width": 1400, "height": 640, "labelDistance": 0, "shadowRadius": 90},
+  {"name": "bg-base", "mode": "day", "camera": [-14, 11, -38], "target": [4, 4.5, 2], "fov": 64, "width": 1400, "height": 640, "labelDistance": 62},
+  {"name": "bg-steal", "mode": "day", "frame": "raidedBase", "camera": [6, 10.5, -45.4], "target": [1.5, 5, -70], "fov": 66, "width": 1400, "height": 640, "labelDistance": 0},
+  {"name": "bg-scan", "mode": "day", "camera": [-14, 11, -38], "target": [4, 4.5, 2], "fov": 64, "width": 1400, "height": 640, "labelDistance": 62, "hideOwner": true}
+]

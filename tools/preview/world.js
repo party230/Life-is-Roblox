@@ -206,13 +206,18 @@ function labelCanvas(lines, wStuds, hStuds, strokeScale) {
 	return t;
 }
 
-function skyTexture(night) {
+// `blood`: the Blood Moon weekend event (red sky, red moonlight).
+function skyTexture(night, blood) {
 	const c = document.createElement("canvas");
 	c.width = 16;
 	c.height = 512;
 	const g = c.getContext("2d");
 	const gr = g.createLinearGradient(0, 0, 0, 512);
-	if (night) {
+	if (blood) {
+		gr.addColorStop(0, "#1c0308");
+		gr.addColorStop(0.55, "#6b0f1c");
+		gr.addColorStop(1, "#d4432f");
+	} else if (night) {
 		gr.addColorStop(0, "#1a0b3d");
 		gr.addColorStop(0.55, "#3b1d78");
 		gr.addColorStop(1, "#7b4bd1");
@@ -249,17 +254,24 @@ const FACE = {
 	Left: { n: [-1, 0, 0], ry: -Math.PI / 2, w: (s) => s[2], h: (s) => s[1] },
 };
 
+// An empty Luau table serialises as {} instead of [].
+const listify = (d) => {
+	for (const k of ["parts", "billboards", "surfaces", "lights"]) if (!Array.isArray(d[k])) d[k] = [];
+	return d;
+};
+
 let data;
 const fontReady = new FontFace("Fredoka", "url(/Fredoka.ttf)", { weight: "300 700" }).load().then((f) => document.fonts.add(f));
 
 window.renderShot = async (shot) => {
 	await fontReady;
-	data ??= await (await fetch("/world.json")).json();
-	const night = shot.mode === "night";
+	data ??= listify(await (await fetch("/world.json")).json());
+	const blood = shot.mode === "blood";
+	const night = blood || shot.mode === "night";
 	W = shot.width ?? 1600;
 	H = shot.height ?? 900;
 
-	const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+	const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: !!shot.transparent, preserveDrawingBuffer: true });
 	renderer.setSize(W, H);
 	renderer.setPixelRatio(1);
 	renderer.shadowMap.enabled = true;
@@ -267,12 +279,25 @@ window.renderShot = async (shot) => {
 	renderer.toneMapping = THREE.ACESFilmicToneMapping;
 	renderer.toneMappingExposure = night ? 1.0 : 1.05;
 	document.body.innerHTML = "";
+	document.body.style.background = shot.transparent ? "transparent" : "";
+	document.documentElement.style.background = shot.transparent ? "transparent" : "";
 	document.body.appendChild(renderer.domElement);
 
 	const scene = new THREE.Scene();
-	scene.background = skyTexture(night);
-	if (!shot.ortho) scene.fog = new THREE.Fog(night ? 0x2a1460 : 0xcfe9ff, 250, 900);
+	scene.background = skyTexture(night, blood);
+	if (!shot.ortho) scene.fog = new THREE.Fog(blood ? 0x5a0f18 : night ? 0x2a1460 : 0xcfe9ff, 250, 900);
 	if (night) stars(scene);
+	if (blood) {
+		// a fixed moon on the horizon, opposite the camera
+		const dir = new THREE.Vector3(shot.target[0] - shot.camera[0], 0, shot.target[2] - shot.camera[2]).normalize();
+		dir.applyAxisAngle(new THREE.Vector3(0, 1, 0), shot.moonYaw ?? 0.45);
+		const moon = new THREE.Mesh(
+			new THREE.SphereGeometry(150, 32, 24),
+			new THREE.MeshBasicMaterial({ color: 0xff4a35, fog: false }),
+		);
+		moon.position.copy(dir.multiplyScalar(1700)).setY(shot.moonHeight ?? 620);
+		scene.add(moon);
+	}
 
 	// camera/target are local to data[shot.frame ?? "plotOrigin"] unless shot.world
 	const frame = data[shot.frame ?? "plotOrigin"];
@@ -293,8 +318,8 @@ window.renderShot = async (shot) => {
 	camera.lookAt(target);
 
 	// Lighting (mirrors CycleService's Day / Night presets in spirit)
-	scene.add(new THREE.HemisphereLight(night ? 0x7a52ff : 0xd6ecff, night ? 0x1a0f33 : 0x7d8a6a, night ? 0.9 : 1.5));
-	const sun = new THREE.DirectionalLight(night ? 0xa58cff : 0xfff3df, night ? 0.9 : 2.8);
+	scene.add(new THREE.HemisphereLight(blood ? 0xff5a4a : night ? 0x7a52ff : 0xd6ecff, blood ? 0x2a0a10 : night ? 0x1a0f33 : 0x7d8a6a, night ? 0.9 : 1.5));
+	const sun = new THREE.DirectionalLight(blood ? 0xff8a70 : night ? 0xa58cff : 0xfff3df, night ? 0.9 : 2.8);
 	sun.position.copy(target).add(new THREE.Vector3(-120, 220, -90));
 	sun.target.position.copy(target);
 	sun.castShadow = true;
@@ -320,6 +345,7 @@ window.renderShot = async (shot) => {
 	const stud = studTexture();
 	const studMats = new Map();
 	for (const p of data.parts) {
+		if (p.nightOnly && !night) continue;
 		const geo = geometryFor(p);
 		let mat = materialFor(p, night);
 		if (p.studs && p.shape === "Block" && p.material !== "Neon") {
@@ -395,6 +421,13 @@ window.renderShot = async (shot) => {
 		scene.add(plane);
 	}
 
+	if (shot.transparent) {
+		// cut-out (UI portraits): straight render, no sky, no bloom
+		scene.background = null;
+		scene.fog = null;
+		renderer.render(scene, camera);
+		return true;
+	}
 	const composer = new EffectComposer(renderer);
 	composer.addPass(new RenderPass(scene, camera));
 	composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), night ? 0.9 : 0.35, 0.5, night ? 0.75 : 0.95));

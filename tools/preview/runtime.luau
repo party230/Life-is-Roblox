@@ -354,6 +354,7 @@ function Runtime.dump(extra)
 					material = d.Material.Name,
 					reflectance = d.Reflectance,
 					studs = d.TopSurface == Enum.SurfaceType.Studs,
+					nightOnly = d:GetAttribute("NightOnly") or nil,
 				})
 			end
 		elseif d:IsA("BillboardGui") and d.Enabled then

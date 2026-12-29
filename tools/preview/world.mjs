@@ -34,8 +34,10 @@ let exe = process.env.CHROMIUM_PATH;
 const root = process.env.PLAYWRIGHT_BROWSERS_PATH || "/opt/pw-browsers";
 if (!exe && fs.existsSync(root)) {
 	for (const d of fs.readdirSync(root).filter((d) => d.startsWith("chromium_headless_shell"))) {
-		const p = path.join(root, d, "chrome-linux", "headless_shell");
-		if (fs.existsSync(p)) exe = p;
+		for (const rel of ["chrome-linux/headless_shell", "chrome-headless-shell-linux64/chrome-headless-shell"]) {
+			const p = path.join(root, d, rel);
+			if (fs.existsSync(p)) exe = p;
+		}
 	}
 }
 const browser = await chromium.launch({
@@ -63,7 +65,7 @@ for (const s of shots) {
 	const shot = s.stall ? stallShot(data, s) : s;
 	await page.evaluate((shot) => window.renderShot(shot), shot);
 	const out = path.join(outDir, `${s.name}.png`);
-	await page.locator("canvas").screenshot({ path: out });
+	await page.locator("canvas").screenshot({ path: out, omitBackground: !!shot.transparent });
 	console.log("wrote", out);
 }
 await browser.close();
