@@ -24,7 +24,8 @@ defaults here. Step 1 is built (D41; test it with `docs/checklists/step-1.md`). 
 | `design-steal.png`, `design-shutter.png` | a steal in progress; a locked base |
 | `design-index.png`, `design-champion-statue.png` | the Index board; the weekly #1 statue |
 | `design-roster.png`, `design-mutations.png` | the six new brainrots; Gold, Rainbow and Dark |
-| `ui-*.png` | 13 phone screens: battle, crowd, challenge, forced, feed, food, steal, scanner, trade, index, rebirth, ladder, shop |
+| `ui-sell-*.png` | selling, proposed after step 1 (D42, not built) |
+| other `ui-*.png` | 13 phone screens: battle, crowd, challenge, forced, feed, food, steal, scanner, trade, index, rebirth, ladder, shop |
 
 Rebuild them with `bash tools/preview/design/v4render.sh` and `node tools/mockups/v4/render.mjs`.
 

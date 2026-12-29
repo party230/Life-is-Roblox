@@ -343,3 +343,16 @@ follows the approved images and that file's defaults.
   listener, which dropped calls.
 - **Testing:** `tests/FakeEngine.luau` runs the real server and client in Lune on a virtual clock. It doesn't cover
   physics, rendering, pathfinding round walls or DataStores, so those still need Studio.
+
+**D42. Selling brainrots (proposal, not built).** The owner asked for selling after step 1. It needs new screens, so the
+images come first: `assets/mockups/v4/ui-sell-card.png`, `ui-sell-storage.png`, `ui-sell-confirm.png`.
+- **Price:** half the normal price, mutation included. It has to stay under 60%, because escaped brainrots are resold at
+  60% and could otherwise be bought and sold for profit.
+- **Where:** a SELL button on the brainrot card, and a new Storage screen where several can be picked at once. Every sale
+  asks first.
+- **Not for sale:** one that's running away, your last one, and (from step 3) a stolen one before dawn, matching the
+  doc's trading rule.
+- **Gap found while drawing this:** a player with no brainrots and less than $100 can't buy anything or earn anything.
+  It can already happen: a new player who spends their $100 on food, or whose only brainrot runs away. Proposed fix: the
+  game tops them up to the price of a Common, and food can't be bought without a brainrot (so the top-up can't be turned
+  into free food).

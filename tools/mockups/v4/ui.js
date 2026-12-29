@@ -71,6 +71,28 @@ function fighter(side, id, name, rarity, type, lv, hp, max, who) {
 const clock = (sec, turn) => `<div class="vs"><div class="clock"><b>${sec}</b></div><div class="turn out">TURN ${turn}</div></div>`;
 const top2 = (sec, turn, a, b, you = "YOU") => fighter("left", "toastronaut", "Toastronaut", "Epic", "Electric", 21, a, 312, you) + clock(sec, turn) + fighter("right", "lampion", "Lampion", "Legendary", "Fire", 18, b, 369, "NovaKat");
 
+// Selling: numbers come from the same table as the game (Config/Rarities, Config/Variants); you get half the normal price.
+const PRICE = { Common: 100, Uncommon: 750, Rare: 5000, Epic: 40000, Legendary: 350000, Mythic: 3000000, Secret: 25000000 };
+const MUT = { "": 1, gold: 2, rainbow: 4, dark: 6 };
+const sellFor = ([, m, r]) => (PRICE[r] * MUT[m]) / 2;
+const money = (n) => `$${n.toLocaleString("en-US")}`;
+const STORED = [["pickelbo", "", "Common"], ["thunderpuff", "", "Common"], ["mushmallow", "", "Common"], ["lampion", "", "Common"], ["toastronaut", "", "Common"], ["pickelbo", "gold", "Common"], ["lampion", "rainbow", "Common"], ["toastronaut", "", "Uncommon"], ["mushmallow", "", "Uncommon"], ["teapotamus", "", "Uncommon"], ["thunderpuff", "", "Uncommon"], ["teapotamus", "gold", "Uncommon"], ["pickelbo", "", "Rare"], ["lampion", "", "Rare"]];
+const PICKED = [0, 1, 2, 3, 7];
+const sellTotal = PICKED.reduce((t, i) => t + sellFor(STORED[i]), 0);
+const art = ([id, m]) => `<img src="art/${id}${m && `-${m}`}.png">`;
+const gb = (x, y, w, h, c, text, extra = "") => `<div class="gb" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;--c:${c};${extra}">${text}</div>`;
+const storageButton = () => gb(22, 296, 84, 78, "var(--orange)", `<span style="font-size:40px;-webkit-text-stroke:0">📦</span><span class="badge">23</span>`) + `<div class="cap" style="left:4px;top:382px">Storage</div>`;
+const sellCard = (b, i) => `<div class="sc ${PICKED.includes(i) ? "sel" : ""}"><div class="pic" style="background:color-mix(in srgb, ${RARITY[b[2]]} 32%, white)">${art(b)}</div><span class="rc" style="background:${RARITY[b[2]]}">${b[2]}</span>${PICKED.includes(i) ? `<span class="tk">✓</span>` : ""}<div class="nm">${cap(b[0])}</div><div class="mu" style="color:${{ gold: "#B87A00", rainbow: "#8B5CF6", dark: "#B3122E" }[b[1]] || "#6B7285"}">${b[1] ? cap(b[1]) : "Normal"}</div><div class="pr">${money(sellFor(b))}</div></div>`;
+const storageScreen = () => `<div class="shade" style="background:none"></div>${storageButton()}<div class="shade"></div>
+	<div class="gp" style="left:140px;top:104px;width:1160px;height:544px"><div class="gban" style="background:var(--orange)">MY BRAINROTS</div>
+	${gb(1108, -26, 62, 64, "var(--red)", "✕")}
+	${gb(26, 46, 210, 50, "var(--yellow)", "Storage 23/50", "font-size:21px;border-radius:18px")}${gb(250, 46, 224, 50, "#fff", "Pedestals 10/10", "font-size:21px;border-radius:18px")}
+	<div class="muted" style="position:absolute;right:30px;top:60px;font-size:20px">Tap the ones you want to sell</div>
+	<div style="position:absolute;left:14px;right:14px;top:108px;height:352px;overflow:hidden;padding:14px 14px 0 12px"><div class="sg" style="row-gap:16px">${STORED.map(sellCard).join("")}</div></div>
+	<div style="position:absolute;right:7px;top:122px;width:9px;height:170px;border-radius:5px;background:#B9B0A0"></div>
+	${gb(26, 466, 250, 56, "#fff", "+ Plain Commons", "font-size:21px;border-radius:18px")}${gb(290, 466, 110, 56, "#fff", "Clear", "font-size:21px;border-radius:18px")}
+	${gb(790, 464, 336, 60, "var(--orange)", `SELL ${PICKED.length} for ${money(sellTotal)}`)}</div>`;
+
 const SCREENS = {
 	battle: {
 		title: "Battle: your turn", sub: "Phone layout. The world stays visible; every button is thumb-sized.", bg: "bg-battle",
@@ -201,6 +223,25 @@ const SCREENS = {
 			<div class="ttl">Boosts and cash</div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-top:6px">${it("🍖", "Golden Feast", "100% + 30 min freeze", 49)}${it("🔒", "Shutter 10 min", "Max 3 an hour", 25)}${it("⚔️", "Forced battle", "They can't refuse", 99)}${it("📡", "10 scans", "High, Medium or Low", 19)}${it("💵", "Cash S", "Pack 1", 49)}${it("💵", "Cash M", "Pack 2", 199)}${it("💵", "Cash L", "Pack 3", 499)}</div>`, "height:530px;top:88px"); },
 		notes: [["§11", "Trails (R$49 to 149) and colosseum entrances (R$99 to 199) get their own tab. Looks only."], ["ask", "VIP's ×1.2 mutation luck is a paid odds boost. The mutation odds will be shown next to it, and Roblox's current rule on that needs checking before launch."], ["new", "Cash pack sizes aren't in the doc. I'd scale them with progress, like you chose before."], ["cut", "The Bond Collar and the old premium foods go away."]],
 	},
+	"sell-card": {
+		title: "Selling, one at a time", sub: "The brainrot card you already have, with one new button.", built: "bg-built-card.jpg",
+		html: () => `<div class="built">${gb(852, 483, 218, 68, "var(--orange)", "SELL $5,000", "font-size:26px")}</div>`,
+		notes: [["new", "SELL is on the far side from FEED, so you don't hit it by accident. It always shows what you'd get."], ["ask", "<b>You get half the normal price.</b> This Gold Rare costs $10,000, so it sells for $5,000. It can't be 60% or more: escaped ones cost 60%, and players could buy and sell them for free money."], ["new", "Selling one off a pedestal frees it, and your best one in storage steps up by itself."], ["new", "You can't sell one while it's running away."], ["§6", "When stealing arrives: a stolen one can't be sold until dawn, the same as your trading rule."]],
+	},
+	"sell-storage": {
+		title: "Storage, and selling many", sub: "A new screen. It's also the first place you can see what's in storage.", built: "bg-built-hud.jpg",
+		html: () => `<div class="built">${storageScreen()}</div>`,
+		notes: [["new", "Opens from a new Storage button under Shop. The number is how many are waiting."], ["new", "Tap to pick, tap again to unpick. The weakest come first."], ["new", "Prices under each one are what you'd get. The orange button adds them up."], ["new", "Plain Commons picks every Common with no mutation. It never picks Gold, Rainbow or Dark."], ["new", "The Pedestals tab works the same way for the ones in your base."], ["new", "You can't sell your very last brainrot, so you always have some income."]],
+	},
+	"sell-confirm": {
+		title: "Are you sure?", sub: "Shown before every sale, from the card or from storage.", built: "bg-built-hud.jpg",
+		html: () => `<div class="built">${storageScreen()}<div class="shade" style="background:rgba(11,10,30,.55)"></div>
+			<div class="gp" style="left:390px;top:150px;width:660px;height:388px;text-align:center"><div class="gban" style="background:var(--orange)">SELL ${PICKED.length} BRAINROTS?</div>
+			<div style="display:flex;gap:12px;justify-content:center;margin-top:62px">${PICKED.map((i) => `<div style="width:104px"><div class="face" style="width:100px;height:100px;background:color-mix(in srgb, ${RARITY[STORED[i][2]]} 32%, white)">${art(STORED[i])}</div><div style="font:700 15px Fredoka;margin-top:4px">${cap(STORED[i][0])}</div></div>`).join("")}</div>
+			<div style="font:700 44px Fredoka;color:#1F9A5F;margin-top:12px">+${money(sellTotal)}</div><div class="muted" style="font-size:20px">You can't get them back.</div>
+			${gb(40, 304, 250, 62, "#fff", "Keep them", "font-size:26px")}${gb(362, 304, 250, 62, "var(--orange)", "SELL", "font-size:30px")}</div></div>`,
+		notes: [["new", "If you picked anything Epic or better, or any Gold, Rainbow or Dark, a red line names it: “Includes a Rainbow Lampion!”"], ["new", "The cash goes straight to you, not to the collector."], ["new", "The server works out the price and checks you still own them all. If anything changed, nothing is sold."]],
+	},
 };
 
 const FOOD = [["breadstick", "Stale Breadstick", "Common", "$200", 12], ["slice", "Pizza Slice", "Uncommon", "$1K", 6], ["spaghetti", "Spaghetti Bowl", "Rare", "$4.5K", 3], ["lasagna", "Lasagna Brick", "Epic", "$25K", 1], ["gelato", "Gelato Tower", "Legendary", "$160K", 0], ["truffle", "Truffle Pasta", "Mythic", "$1M", 0], ["banquet", "Banquet Platter", "Secret", "$7M", 0]];
@@ -210,7 +251,7 @@ const s = SCREENS[new URLSearchParams(location.search).get("screen")] || SCREENS
 document.getElementById("title").textContent = s.title;
 document.getElementById("subtitle").textContent = s.sub;
 const el = document.getElementById("screen");
-el.style.setProperty("--bg", `url(art/${s.bg}.png)`);
+el.style.setProperty("--bg", `url(art/${s.built || `${s.bg}.png`})`);
 if (s.dim) el.classList.add("dim");
 el.innerHTML = s.html();
 const TAG = { ask: "q", fix: "q" };
