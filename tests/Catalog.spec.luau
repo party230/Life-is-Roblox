@@ -4,6 +4,7 @@ local describe, it, expect = Harness.describe, Harness.it, Harness.expect
 
 local Catalog = require("../src/shared/Logic/Catalog")
 local Config = require("../src/shared/Config")
+local Roll = require("../src/shared/Logic/Roll")
 
 describe("Catalog", function()
 	it("resolves enabled characters to themselves", function()
@@ -26,8 +27,19 @@ describe("Catalog", function()
 		expect(Catalog.isSpawnable(def)).to.equal(false)
 	end)
 
-	it("spawns all six characters", function()
-		expect(#Catalog.spawnable()).to.equal(6)
+	it("rolls every character on the list, each equally often", function()
+		local count = #Config.Species.list
+		expect(#Catalog.spawnable()).to.equal(count)
+		local seen: { [string]: number } = {}
+		for i = 1, count do
+			local id = Roll.species(function()
+				return (i - 0.5) / count
+			end) :: string
+			seen[id] = (seen[id] or 0) + 1
+		end
+		for _, def in Config.Species.list do
+			expect(seen[def.id]).to.equal(1)
+		end
 	end)
 
 	it("names a brainrot with its mutation", function()

@@ -383,3 +383,11 @@ original list kept, not the six designed for v4.
   `Kit.within` builds small copies for the groups of three. Tralalero and Bombardiro use them too and look the same.
 - Limits, tested for all 50: 130 parts, 10.8 wide, 11.4 long, 8 tall, so they fit the belt and the pedestals.
 - La Grande Combinasion includes Tung Tung Tung Sahur's face, so taking one off for legal reasons means taking off both.
+
+**D45. All 50 brainrots are in the game.** The owner saw the pictures of the 44 and said "Add all 44".
+- Each one is equally likely to come out of the portal, so any given brainrot is 1 in 50. Rarity and mutation odds are
+  the same as before.
+- Card pictures get their camera from `World/Framing.luau`, which fits the brainrot's real outline. The old camera
+  looked at every brainrot from behind, and would have cut off the groups of three.
+- `tools/preview` now draws the cards through that same camera. It used to paste in separate cut-outs, which is why the
+  back view went unnoticed.

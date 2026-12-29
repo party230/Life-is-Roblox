@@ -30,7 +30,11 @@ Pictures made from the game's own code, without Studio (`npm ci` in `tools/previ
 
 ```
 lune run tools/preview/world.luau > build/world.json && node tools/preview/world.mjs build/world.json assets/previews
-lune run tools/preview/ui.luau > build/ui.json && node tools/preview/ui.mjs build/ui.json assets/previews
+
+lune run tools/preview/ui.luau > build/ui.json
+lune run tools/preview/portraits.luau > build/portraits.json
+node tools/preview/world.mjs build/portraits.json build/portraits build/portraits-shots.json
+node tools/preview/ui.mjs build/ui.json assets/previews
 ```
 
 ## Layout

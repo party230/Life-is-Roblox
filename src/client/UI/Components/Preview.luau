@@ -1,8 +1,9 @@
 --!strict
--- 3D preview of a brainrot in a ViewportFrame (shop cards).
+-- 3D preview of a brainrot in a ViewportFrame (shop cards, storage, selling).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Framing = require(ReplicatedStorage.Shared.World.Framing)
 local Models = require(ReplicatedStorage.Shared.World.Models)
 local Variants = require(ReplicatedStorage.Shared.World.Variants)
 local Fusion = require(ReplicatedStorage.Packages.Fusion)
@@ -14,17 +15,15 @@ local function Preview(
 	speciesId: string,
 	rarity: string,
 	variant: string,
-	size: Vector2
+	size: Vector2,
+	covered: number?
 ): Instance
 	local model = Models.build(speciesId, rarity)
 	Variants.apply(model, variant)
-	model:PivotTo(CFrame.Angles(0, math.rad(200), 0))
-	-- frame the model from its bounding box
-	local _, extents = model:GetBoundingBox()
-	local h = math.max(extents.Y, extents.X * 0.7, extents.Z * 0.5)
+	model:PivotTo(Framing.TURN)
 	local camera = Instance.new("Camera")
-	camera.FieldOfView = 30
-	camera.CFrame = CFrame.lookAt(Vector3.new(0, h * 0.62, -h * 2.6), Vector3.new(0, h * 0.48, 0))
+	camera.FieldOfView = Framing.FOV
+	camera.CFrame = Framing.camera(model, size.X / size.Y, covered)
 	table.insert(scope, model)
 	table.insert(scope, camera)
 	local viewport = scope:New("ViewportFrame")({

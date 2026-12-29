@@ -7,6 +7,7 @@ local describe, it, expect = Harness.describe, Harness.it, Harness.expect
 local Config = require("../src/shared/Config")
 local DarkBolts = require("../src/shared/World/DarkBolts")
 local Kit = require("../src/shared/World/Models/Kit")
+local Framing = require("../src/shared/World/Framing")
 local VariantLook = require("../src/shared/World/VariantLook")
 
 local ROLES = { skin = true, eye = true, pupil = true, detail = true, glow = true }
@@ -81,8 +82,7 @@ local MAX_HEIGHT = 8
 local MAX_PARTS = 130
 
 describe("Character models", function()
-	-- Every brainrot on the list has a builder, also the ones Config does not let spawn yet (they wait for the owner's
-	-- OK on their looks), so switching one on in Config/Species is safe.
+	-- Every brainrot on the list, because any of them can come out of the portal.
 	for _, def in Config.Species.list do
 		if def.model and string.sub(def.model, 1, 5) == "mesh:" then
 			continue
@@ -113,6 +113,47 @@ describe("Character models", function()
 			expect(parts <= MAX_PARTS).to.equal(true)
 		end)
 	end
+
+	it("every brainrot faces you in its card picture, not cut off and not tiny", function()
+		local tan = math.tan(math.rad(Framing.FOV / 2))
+		for _, def in Config.Species.list do
+			local model = (require(`../src/shared/World/Models/Characters/{def.id}`) :: any)() :: Model
+			local root = model.PrimaryPart :: BasePart
+			local move = Framing.TURN * (root.CFrame * root.PivotOffset):Inverse()
+			for _, d in model:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.CFrame = move * d.CFrame
+				end
+			end
+			local eye, body = nil :: BasePart?, model:FindFirstChild("Body") :: BasePart
+			for _, d in model:GetDescendants() do
+				if d:IsA("BasePart") and d:GetAttribute("Role") == "eye" then
+					eye = eye or d
+				end
+			end
+			-- the shop card (its badge covers the top quarter), the storage card and the square in the sell question
+			for _, card in { { 162 / 132, 0.25 }, { 126 / 78, 0 }, { 1, 0 } } do
+				local aspect, covered = card[1], card[2]
+				local camera = Framing.camera(model, aspect, if covered > 0 then covered else nil)
+				local x, y, top = 0, 0, -1
+				-- the camera looks along -Z, so what is nearer to it has the larger Z
+				local eyeAt = camera:PointToObjectSpace((eye :: BasePart).CFrame.Position)
+				expect(eyeAt.Z > camera:PointToObjectSpace(body.CFrame.Position).Z).to.equal(true)
+				for _, d in model:GetDescendants() do
+					if d:IsA("BasePart") and d.Transparency < 0.99 then
+						local at = camera:PointToObjectSpace(d.CFrame.Position)
+						expect(at.Z < -1).to.equal(true)
+						x = math.max(x, math.abs(at.X / at.Z) / (tan * aspect))
+						y = math.max(y, math.abs(at.Y / at.Z) / tan)
+						top = math.max(top, at.Y / -at.Z / tan)
+					end
+				end
+				expect(x < 0.95 and y < 0.95).to.equal(true) -- in the picture
+				expect(top < 1 - 2 * covered).to.equal(true) -- and clear of the badge
+				expect(x > 0.55 or y > 0.45).to.equal(true) -- and filling it (these are the parts' middles)
+			end
+		end
+	end)
 
 	it("Kit.within scales and moves what is built inside it, and nests", function()
 		local k = Kit.new("Within", 4)

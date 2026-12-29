@@ -24,9 +24,9 @@ const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const css = (c, a = 1) => `rgba(${c.join(",")},${a})`;
 const len = (scale, offset) => (scale ? `calc(${scale * 100}% + ${offset}px)` : `${offset}px`);
 
-function portrait({ species, variant }) {
-	const suffix = variant === "Normal" ? "" : `-${variant.toLowerCase()}`;
-	return data64(`tools/mockups/v4/art/${species}${suffix}.png`, "image/png");
+// drawn by portraits.luau through the card's own camera
+function portrait({ species, variant, size }) {
+	return data64(`build/portraits/${species}-${variant}-${size.join("x")}.png`, "image/png");
 }
 
 function html(n, inFlow) {

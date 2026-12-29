@@ -45,7 +45,7 @@ Rebuild them with `bash tools/preview/design/v4render.sh` and `node tools/mockup
 | Battles were planned | Battles, crowd picks, ladder, boss, evolutions, trading, index, rebirth |
 
 **Removed, because the doc doesn't have them:** nursery, eggs, incubators, Baby/Teen/Adult growth, Bond Collar, the
-night event stage and the other 44 meme brainrots.
+night event stage. (The meme brainrots were on this list too; all 50 are back, D43 and D45.)
 
 **Kept from earlier feedback:** the long bar (green, yellow at 25%, red at 10%, no number), runaways that pathfind
 round walls, no income while running, catching your own runaway by touch or bonk, cash packs that scale with progress.

@@ -97,6 +97,7 @@ local function Card(scope: Scope, store: Store.Store, listing: Types.PublicListi
 			rarity = listing.rarity,
 			variant = listing.variant,
 			size = Vector2.new(162, 132),
+			covered = 0.25, -- the rarity badge
 			position = UDim2.fromOffset(10, 10),
 			radius = 14,
 		}),

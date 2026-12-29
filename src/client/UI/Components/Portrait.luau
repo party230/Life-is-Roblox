@@ -16,6 +16,7 @@ export type Props = {
 	size: Vector2,
 	position: UDim2,
 	radius: number,
+	covered: number?, -- how much of its height a badge covers at the top (0..1)
 	stroke: boolean?, -- ink outline (on tiles that aren't already inside a card)
 }
 
@@ -31,7 +32,7 @@ local function Portrait(scope: Scope, props: Props): Instance
 		[Fusion.Children] = {
 			scope:New("UICorner")({ CornerRadius = UDim.new(0, props.radius) }),
 			if props.stroke then scope:New("UIStroke")({ Color = Theme.ink, Thickness = 4 }) else nil :: any,
-			Preview(scope, props.speciesId, props.rarity, props.variant, props.size),
+			Preview(scope, props.speciesId, props.rarity, props.variant, props.size, props.covered),
 		},
 	})
 end

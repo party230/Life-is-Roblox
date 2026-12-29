@@ -36,8 +36,10 @@ to API Services** is on.
 - [ ] Two players press Buy on the same one: only the first gets it, the other keeps their cash.
 
 **Brainrots**
-- [ ] The six on the belt are the originals: Tralalero Tralala, Tung Tung Tung Sahur, Bombardiro Crocodilo, Ballerina
-      Cappuccina, Brr Brr Patapim and Cappuccino Assassino.
+- [ ] All 50 can come along now, each equally often. Compare them with the pictures in `assets/mockups/brainrots/` and
+      note the name of any that look wrong.
+- [ ] Nothing falls off, sinks into the belt or floats above it (the planes, geese and Graipuss Medussi should float).
+- [ ] The groups of three (Los Bombinitos, Los Orcalitos, Los Tralaleritos, Las Tralaleritas) stay together as one.
 - [ ] Bombardiro flies with its propellers turning, and Ballerina twirls.
 - [ ] Bombardiro's wings clear the BUY HERE posts and the portal.
 
@@ -45,6 +47,8 @@ to API Services** is on.
 - [ ] 10 pedestals are open and 6 say how they unlock.
 - [ ] Walk over your collector: the cash goes to you.
 - [ ] Fill all 10, then buy a better one: it takes the worst one's place, and the Shop screen shows "1 in storage".
+- [ ] With all 10 pedestals full, the game still runs smoothly, on a phone too if you have one. The new brainrots have
+      more parts than the first six.
 
 **Selling** (press **+$10M**, then buy a dozen or so first)
 - [ ] Feed prompt on a brainrot: its card has an orange **SELL** button with the price. It asks before selling.
@@ -61,6 +65,7 @@ to API Services** is on.
 
 **Shop screen**
 - [ ] The cards count down to when each one reaches a sign. **i** shows the odds.
+- [ ] On the cards every brainrot faces you, is not cut off, and its head is clear of the rarity badge.
 - [ ] Everything fits and reads well on a phone (Studio's device emulator).
 
 **Night**

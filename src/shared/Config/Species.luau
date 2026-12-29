@@ -6,7 +6,7 @@
 -- Fields:
 --   id           stable save key; never change it once players own copies (rename displayName instead)
 --   displayName  shown on nameplates / UI
---   model        key into shared/World/Models (builder or mesh asset); nil = not switched on yet (never spawns)
+--   model        key into shared/World/Models (builder or mesh asset); nil = no model yet (never spawns)
 --   disabled     true = removed from the conveyor; owned copies show as a mystery crate
 --                (saves are untouched, so re-enabling restores them)
 
@@ -20,13 +20,12 @@ export type SpeciesDef = {
 -- Ids disabled for legal or quality reasons: put an id here to pull it from the game without touching saves.
 local DISABLED: { [string]: boolean } = {}
 
--- `built` = its model is approved, so it can come out of the portal. The 44 without it have a builder too, waiting for
--- the owner's OK (D44).
-local function S(id: string, displayName: string, built: boolean?): SpeciesDef
+-- Every character on the list has a builder in World/Models/Characters named after its id.
+local function S(id: string, displayName: string): SpeciesDef
 	return {
 		id = id,
 		displayName = displayName,
-		model = if built then id else nil,
+		model = id,
 		disabled = DISABLED[id] == true,
 	}
 end
@@ -54,17 +53,17 @@ local list: { SpeciesDef } = {
 	S("tigroligre_frutonni", "Tigroligre Frutonni"),
 	S("rhino_toasterino", "Rhino Toasterino"),
 	-- Rare
-	S("brr_brr_patapim", "Brr Brr Patapim", true),
+	S("brr_brr_patapim", "Brr Brr Patapim"),
 	S("trippi_troppi", "Trippi Troppi"),
 	S("chimpanzini_bananini", "Chimpanzini Bananini"),
 	S("bombombini_gusini", "Bombombini Gusini"),
-	S("cappuccino_assassino", "Cappuccino Assassino", true),
+	S("cappuccino_assassino", "Cappuccino Assassino"),
 	S("frigo_camelo", "Frigo Camelo"),
 	S("glorbo_fruttodrillo", "Glorbo Fruttodrillo"),
 	S("tric_trac_baraboom", "Tric Trac Baraboom"),
 	S("cavallo_virtuoso", "Cavallo Virtuoso"),
 	-- Epic
-	S("ballerina_cappuccina", "Ballerina Cappuccina", true),
+	S("ballerina_cappuccina", "Ballerina Cappuccina"),
 	S("girafa_celeste", "Girafa Celeste"),
 	S("cocofanto_elefanto", "Cocofanto Elefanto"),
 	S("graipuss_medussi", "Graipuss Medussi"),
@@ -73,22 +72,22 @@ local list: { SpeciesDef } = {
 	S("orcalero_orcala", "Orcalero Orcala"),
 	S("tigrullini_watermelini", "Tigrullini Watermelini"),
 	-- Legendary
-	S("bombardiro_crocodilo", "Bombardiro Crocodilo", true),
+	S("bombardiro_crocodilo", "Bombardiro Crocodilo"),
 	S("bombardino_gusini", "Bombardino Gusini"),
 	S("tralalita_tralala", "Tralalita Tralala"),
 	S("chicleteira_bicicleteira", "Chicleteira Bicicleteira"),
 	S("trenostruzzo_turbo_3000", "Trenostruzzo Turbo 3000"),
 	S("los_orcalitos", "Los Orcalitos"),
 	-- Mythic
-	S("tralalero_tralala", "Tralalero Tralala", true),
-	S("tung_tung_tung_sahur", "Tung Tung Tung Sahur", true),
+	S("tralalero_tralala", "Tralalero Tralala"),
+	S("tung_tung_tung_sahur", "Tung Tung Tung Sahur"),
 	S("la_vaca_saturno_saturnita", "La Vaca Saturno Saturnita"),
 	S("nuclearo_dinossauro", "Nuclearo Dinossauro"),
 	S("los_bombinitos", "Los Bombinitos"),
 	-- Secret
 	S("los_tralaleritos", "Los Tralaleritos"),
 	S("las_tralaleritas", "Las Tralaleritas"),
-	S("la_grande_combinasion", "La Grande Combinasion"),
+	S("la_grande_combinasion", "La Grande Combinasion"), -- wears Tung Tung Tung Sahur's face: disable the two together
 }
 
 local byId: { [string]: SpeciesDef } = {}

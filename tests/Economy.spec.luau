@@ -101,7 +101,7 @@ describe("Roll", function()
 	it("can roll any character at any rarity", function()
 		local rng = lcg(11)
 		local seen: { [string]: boolean } = {}
-		for _ = 1, 4_000 do
+		for _ = 1, 30_000 do
 			seen[`{Roll.species(rng)}/{Roll.rarity(rng)}`] = true
 		end
 		for _, s in Catalog.spawnable() do

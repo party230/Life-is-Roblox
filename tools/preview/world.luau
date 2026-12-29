@@ -39,17 +39,17 @@ end
 for i, item in
 	{
 		{ "cappuccino_assassino", "Epic", "Dark" },
-		{ "tung_tung_tung_sahur", "Common", "Normal" },
-		{ "brr_brr_patapim", "Uncommon", "Normal" },
-		{ "ballerina_cappuccina", "Common", "Gold" },
+		{ "los_tralaleritos", "Common", "Normal" },
+		{ "girafa_celeste", "Uncommon", "Normal" },
+		{ "lirili_larila", "Common", "Gold" },
 		{ "tralalero_tralala", "Rare", "Normal", true },
-		{ "bombardiro_crocodilo", "Common", "Normal" },
-		{ "brr_brr_patapim", "Epic", "Normal" },
-		{ "tung_tung_tung_sahur", "Uncommon", "Rainbow" },
-		{ "bombardiro_crocodilo", "Common", "Normal" },
-		{ "ballerina_cappuccina", "Uncommon", "Normal" },
-		{ "tralalero_tralala", "Common", "Normal" },
-		{ "cappuccino_assassino", "Rare", "Normal" },
+		{ "bombardino_gusini", "Common", "Normal" },
+		{ "la_vaca_saturno_saturnita", "Epic", "Normal" },
+		{ "zibra_zubra_zibralini", "Uncommon", "Rainbow" },
+		{ "los_bombinitos", "Common", "Normal" },
+		{ "chef_crabracadabra", "Uncommon", "Normal" },
+		{ "tric_trac_baraboom", "Common", "Normal" },
+		{ "la_grande_combinasion", "Rare", "Normal" },
 	}
 do
 	local id, rarity, variant, escaped = item[1], item[2], item[3], item[4] == true
@@ -92,32 +92,32 @@ local function fill(index, sign, open, cash, entries)
 end
 
 fill(1, "Your Base", Config.Game.START_SLOTS, 84200, {
-	[1] = { "brr_brr_patapim", "Epic", "Normal", 0.92, 0.9 },
+	[1] = { "chicleteira_bicicleteira", "Epic", "Normal", 0.92, 0.9 },
 	[2] = { "tung_tung_tung_sahur", "Common", "Gold", 0.7, 0.62 },
-	[3] = { "ballerina_cappuccina", "Rare", "Normal", 0.35, 0.2 },
+	[3] = { "pipi_kiwi", "Rare", "Normal", 0.35, 0.2 },
 	[4] = { "tralalero_tralala", "Legendary", "Normal", 0.6, 0.45 },
 	[5] = { "bombardiro_crocodilo", "Uncommon", "Normal", 0.12, 0.08 },
 	[6] = { "cappuccino_assassino", "Mythic", "Dark", 0.83, 0.75 },
-	[7] = { "tung_tung_tung_sahur", "Uncommon", "Normal", 0.4, 0.33 },
-	[8] = { "brr_brr_patapim", "Rare", "Rainbow", 1, 1 },
-	[10] = { "ballerina_cappuccina", "Common", "Normal", 0.62, 0.7 },
+	[7] = { "trenostruzzo_turbo_3000", "Uncommon", "Normal", 0.4, 0.33 },
+	[8] = { "cocofanto_elefanto", "Rare", "Rainbow", 1, 1 },
+	[10] = { "frigo_camelo", "Common", "Normal", 0.62, 0.7 },
 })
 -- the +4 pedestals pass, and mutations next to each other
 fill(2, "Neighbour's Base", Config.Game.START_SLOTS + Config.Products.EXTRA_PEDESTALS, 402000, {
-	[1] = { "tralalero_tralala", "Mythic", "Gold" },
-	[2] = { "brr_brr_patapim", "Legendary", "Normal" },
-	[3] = { "cappuccino_assassino", "Epic", "Normal" },
-	[4] = { "tung_tung_tung_sahur", "Rare", "Rainbow" },
-	[11] = { "bombardiro_crocodilo", "Secret", "Normal" },
-	[13] = { "ballerina_cappuccina", "Uncommon", "Dark" },
+	[1] = { "tralalita_tralala", "Mythic", "Gold" },
+	[2] = { "nuclearo_dinossauro", "Legendary", "Normal" },
+	[3] = { "graipuss_medussi", "Epic", "Normal" },
+	[4] = { "orcalero_orcala", "Rare", "Rainbow" },
+	[11] = { "los_orcalitos", "Secret", "Normal" },
+	[13] = { "rhino_toasterino", "Uncommon", "Dark" },
 })
 local roster = Catalog.spawnable()
 for i = 3, Config.Game.PLOT_COUNT do
 	if i % 3 ~= 0 then
 		fill(i, "Brainrotter's Base", Config.Game.START_SLOTS, 0, {
-			[1] = { roster[i % #roster + 1].id, "Uncommon", "Normal" },
-			[2] = { roster[(i + 2) % #roster + 1].id, "Common", "Normal" },
-			[5] = { roster[(i + 4) % #roster + 1].id, "Rare", "Gold" },
+			[1] = { roster[(i * 7) % #roster + 1].id, "Uncommon", "Normal" },
+			[2] = { roster[(i * 7 + 2) % #roster + 1].id, "Common", "Normal" },
+			[5] = { roster[(i * 7 + 4) % #roster + 1].id, "Rare", "Gold" },
 		})
 	end
 end

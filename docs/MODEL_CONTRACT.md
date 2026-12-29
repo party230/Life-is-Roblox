@@ -34,7 +34,7 @@ never breaks a save or the belt.
 - **Size:** at most 10.8 studs wide (5.4 each side), 11.4 long, 8 tall and 130 parts, so it fits the belt, the BUY
   HERE posts and the pedestals.
 
-`tests/Models.spec.luau` checks all of this for every brainrot on the list (also those Config hasn't switched on yet),
+`tests/Models.spec.luau` checks all of this for every brainrot on the list,
 plus `Kit.adopt` on a plain model.
 
 `World/Models/Shapes.luau` holds pieces several characters share (animal heads, melons, shoes, wheels, the shark, the

@@ -1,7 +1,7 @@
 --!nocheck
 -- Plays short scenes with the real client and server (tests/FakeServer.luau, FakeClient.luau) and dumps what is on the
 -- player's screen as JSON for ui.mjs to draw. Needs Packages/ (wally install).
--- Usage (repo root): lune run tools/preview/ui.luau > build/ui.json && node tools/preview/ui.mjs build/ui.json assets/previews
+-- Usage (repo root): see README.md (Previews)
 
 local Client = require("../../tests/FakeClient")
 local Server = require("../../tests/FakeServer")
@@ -64,10 +64,17 @@ local function dump(inst)
 		node.canvas = inst.CanvasSize.Y.Offset
 		node.bar = { width = inst.ScrollBarThickness, color = rgb(inst.ScrollBarImageColor3) }
 	elseif inst:IsA("ViewportFrame") then
-		local model = inst:FindFirstChildOfClass("Model")
+		local model, camera = inst:FindFirstChildOfClass("Model"), inst:FindFirstChildOfClass("Camera")
+		local at, look = camera.CFrame.Position, camera.CFrame.LookVector
 		node.brainrot = {
 			species = model:GetAttribute("SpeciesId"),
 			variant = model:GetAttribute("Variant") or "Normal",
+			size = { inst.Size.X.Offset, inst.Size.Y.Offset },
+			-- the card's own camera, for portraits.luau
+			turn = select(2, model.PrimaryPart.CFrame:ToOrientation()),
+			camera = { at.X, at.Y, at.Z },
+			look = { look.X, look.Y, look.Z },
+			fov = camera.FieldOfView,
 		}
 	end
 	for _, child in inst:GetChildren() do
@@ -155,28 +162,28 @@ Server.advance(0.5)
 snap("ui-food-shop", "world-hub-day.png", cat)
 Server.leave(cat)
 
--- storage: the same pile as in the approved mockup, picked the same way, then the question
+-- storage: picked the same way as in the approved mockup, then the question
 local dan = join(12_400)
 local pile = {
 	{ "tung_tung_tung_sahur", "Common" },
-	{ "cappuccino_assassino", "Common" },
-	{ "ballerina_cappuccina", "Common" },
+	{ "los_orcalitos", "Common" },
+	{ "bananita_dolphinita", "Common" },
 	{ "tralalero_tralala", "Common" },
-	{ "brr_brr_patapim", "Common" },
-	{ "tung_tung_tung_sahur", "Common", "Gold" },
+	{ "svinino_bombondino", "Common" },
+	{ "bombardino_gusini", "Common", "Gold" },
 	{ "tralalero_tralala", "Common", "Rainbow" },
-	{ "brr_brr_patapim", "Uncommon" },
-	{ "ballerina_cappuccina", "Uncommon" },
+	{ "glorbo_fruttodrillo", "Uncommon" },
+	{ "spioniro_golubiro", "Uncommon" },
 	{ "bombardiro_crocodilo", "Uncommon" },
-	{ "cappuccino_assassino", "Uncommon" },
-	{ "bombardiro_crocodilo", "Uncommon", "Gold" },
-	{ "tung_tung_tung_sahur", "Rare" },
-	{ "tralalero_tralala", "Rare" },
-	{ "bombardiro_crocodilo", "Rare" },
+	{ "cavallo_virtuoso", "Uncommon" },
+	{ "elefantino_frigorifero", "Uncommon", "Gold" },
+	{ "las_tralaleritas", "Rare" },
+	{ "chimpanzini_bananini", "Rare" },
+	{ "la_grande_combinasion", "Rare" },
 	{ "cappuccino_assassino", "Common", "Dark" },
 }
 for i = 1, 10 do
-	World.own(dan, Catalog.spawnable()[i % 6 + 1].id, if i > 8 then "Legendary" else "Epic", "Normal")
+	World.own(dan, Catalog.spawnable()[i].id, if i > 8 then "Legendary" else "Epic", "Normal")
 end
 for _, b in pile do
 	World.own(dan, b[1], b[2], b[3] or "Normal")

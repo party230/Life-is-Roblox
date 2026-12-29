@@ -1,11 +1,13 @@
 # Changelog
 
-## The other 44 brainrots, modelled (awaiting the owner's OK, not in the game yet)
+## All 50 brainrots (awaiting Studio feedback)
 
-- **Models:** every brainrot on the list of 50 now has one, in the same style as the first six (D44). Pictures are in
-  `assets/mockups/brainrots/`.
-- **Not switched on:** the belt still only brings the first six until the owner has seen the new ones.
-- **Tests:** 210. Every model is checked for the rig, its eyes, standing on the ground, size and part count.
+- **Brainrots:** the other 44 on the list have models in the same style as the first six (D44) and are in the game
+  (D45). Each of the 50 is equally likely, at any rarity and mutation. Pictures: `assets/mockups/brainrots/`.
+- **Cards fixed:** the Shop, My Brainrots and the sell question showed every brainrot from behind. They now face you,
+  nothing is cut off, and the Shop's rarity badge no longer covers their heads.
+- **Tests:** 211. Every model is checked for the rig, its eyes, standing on the ground, size, part count and how it
+  sits in its card.
 
 ## v4 step 1, second round: original brainrots, selling, no more dead ends (awaiting Studio feedback)
 

@@ -84,26 +84,13 @@ describe("Config", function()
 		expect(total).to.be.near(100)
 	end)
 
-	it("has the owner's 50 brainrots, and only the six with a model can spawn", function()
+	it("has the owner's 50 brainrots, and all of them can spawn", function()
 		expect(#Config.Species.list).to.equal(50)
-		local built: { [string]: string } = {
-			tralalero_tralala = "Tralalero Tralala",
-			tung_tung_tung_sahur = "Tung Tung Tung Sahur",
-			bombardiro_crocodilo = "Bombardiro Crocodilo",
-			ballerina_cappuccina = "Ballerina Cappuccina",
-			brr_brr_patapim = "Brr Brr Patapim",
-			cappuccino_assassino = "Cappuccino Assassino",
-		}
-		local spawnable = 0
 		for _, s in Config.Species.list do
-			expect(Catalog.isSpawnable(s)).to.equal(built[s.id] ~= nil)
-			if built[s.id] then
-				spawnable += 1
-				expect(s.displayName).to.equal(built[s.id])
-				expect(s.model).to.equal(s.id)
-			end
+			expect(Catalog.isSpawnable(s)).to.equal(true)
 		end
-		expect(spawnable).to.equal(6)
+		expect(Config.Species.byId.tralalero_tralala.displayName).to.equal("Tralalero Tralala")
+		expect(Config.Species.byId.la_grande_combinasion.displayName).to.equal("La Grande Combinasion")
 	end)
 
 	it("sells one +4 Pedestals pass and nothing for the removed nursery", function()
